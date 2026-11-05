@@ -82,7 +82,7 @@ fun PlaceholderScreen(
                 style = MaterialTheme.typography.bodyMedium
             )
             Text(
-                text = "Domain Cricket Rules: Balls per over = ${OverState.BALLS_PER_OVER} (${sampleOver.remainingLegalBalls} remaining)",
+                text = "Domain Cricket Rules: Balls per over = ${sampleOver.rules.ballsPerOver} (${sampleOver.remainingLegalBalls} remaining)",
                 style = MaterialTheme.typography.bodyMedium
             )
         }
