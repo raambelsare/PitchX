@@ -1,0 +1,31 @@
+*.iml
+.gradle
+build/
+**/build/
+.gradle/
+**/.gradle/
+.DS_Store
+.idea
+*.ipr
+*.iws
+
+# Local configuration file (sdk path, api keys, secrets)
+local.properties
+
+# Log files
+*.log
+
+# Android Studio / IntelliJ
+.idea/caches
+.idea/libraries
+.idea/modules.xml
+.idea/workspace.xml
+
+# Keystore files
+*.jks
+*.keystore
+
+# Package files
+*.apk
+*.aab
+

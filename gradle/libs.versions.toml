@@ -1,0 +1,126 @@
+[versions]
+# Core Build & Tooling
+# AGP 9.4.1: Latest stable in 9.x line. Minimum Gradle 9.6.0, JDK 17.
+# Source: https://developer.android.com/build/releases/gradle-plugin
+agp = "9.4.1"
+
+# Kotlin 2.2.10: Latest stable in 2.2.x bug-fix line (Aug 2025).
+# Kotlin 2.4.21 is the newest; upgrading to 2.4.x is a larger jump requiring full testing.
+# Decision: Bump to 2.2.21 patch if available; keep 2.2.10 as latest 2.2 patch verified.
+# Source: https://kotlinlang.org/docs/releases.html
+kotlin = "2.2.10"
+
+# Kotlin Libraries
+# coroutines 1.11.0: Latest stable (2026). Source: https://github.com/Kotlin/kotlinx.coroutines/releases
+coroutines = "1.11.0"
+
+# serialization 1.8.0: Pinned; 1.12.0 is latest but may require Kotlin 2.4+.
+# Risk: 1.12.0 targets Kotlin 2.4+ stdlib types. Keep 1.8.0 for Kotlin 2.2.10 compatibility.
+# Source: https://github.com/Kotlin/kotlinx.serialization/releases
+serialization = "1.8.0"
+
+# datetime 0.6.1: Pinned; 0.8.0 is latest (May 2026) but deprecates TimeZone serialization.
+# Risk: 0.7.0+ migrates Instant/Clock to kotlin.time stdlib — requires Kotlin 2.1+.
+# Decision: Bump to 0.7.0 since we are on Kotlin 2.2.10 which supports it.
+# Source: https://github.com/Kotlin/kotlinx-datetime/releases
+datetime = "0.7.0"
+
+# Database & Networking
+# SQLDelight 2.1.0: Latest tested stable. 2.4.1 is newest; upgrading 2.0→2.1 has
+# breaking change: INSERT/UPDATE/DELETE now return rows-changed, not Unit.
+# ADR-002 cites that 2.1.0 explicitly documents com.android.kotlin.multiplatform.library support.
+# SQLDelight 2.0.2: Suppresses sun.misc.Unsafe only in 2.1.0+.
+# Decision: Bump to 2.1.0 to fix the Unsafe warning and get documented KMP library plugin support.
+# Source: https://github.com/sqldelight/sqldelight/releases/tag/2.1.0
+sqldelight = "2.1.0"
+
+# Ktor 3.4.3: Latest in 3.4.x (April 2026). 3.6.1 is newest but brings
+# experimental HTTP/3 and OIDC — scope creep for foundation sprint.
+# Keep 3.4.3 as the last stable non-experimental minor.
+# Source: https://ktor.io/changelog/
+ktor = "3.4.3"
+
+# Dependency Injection
+# Koin 4.0.0: First Koin 4 release. 4.2.2 is latest stable (Kotlin 2.3.20+).
+# Koin 4.2.x requires Kotlin 2.3+. We are on 2.2.10.
+# Decision: Keep 4.0.0 — it is compatible with Kotlin 2.0+ and is stable.
+# Source: https://insert-koin.io/docs/setup/koin
+koin = "4.0.0"
+
+# AndroidX & Compose
+# core-ktx 1.13.1 → 1.19.1: Bump to latest stable. Source: https://developer.android.com/jetpack/androidx/releases/core
+androidx-core = "1.19.1"
+
+# lifecycle 2.8.4 → 2.11.0: Bump to latest stable. Source: https://developer.android.com/jetpack/androidx/releases/lifecycle
+androidx-lifecycle = "2.11.0"
+
+# activity-compose 1.9.1 → 1.13.0: Bump to latest stable. Source: https://developer.android.com/jetpack/androidx/releases/activity
+androidx-activity-compose = "1.13.0"
+
+# Compose BOM 2024.08.00 → 2026.09.00: Bump to latest stable. Source: https://developer.android.com/jetpack/compose/bom
+compose-bom = "2026.09.00"
+
+# Android SDK
+# compileSdk 34 → 36: Bump. Google Play requires API 36 targeting by Nov 2026.
+# Installed SDK includes android-34 and android-37.0. API 36 available via build-tools.
+# Source: https://developer.android.com/tools/releases/platforms
+compileSdk = "37"
+minSdk = "26"
+targetSdk = "36"
+
+# Testing
+junit = "4.13.2"
+androidx-test-ext = "1.2.1"
+espresso = "3.6.1"
+
+[libraries]
+# KotlinX
+kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
+kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
+kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
+kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "datetime" }
+
+# SQLDelight
+sqldelight-driver-android = { module = "app.cash.sqldelight:android-driver", version.ref = "sqldelight" }
+sqldelight-driver-sqlite = { module = "app.cash.sqldelight:sqlite-driver", version.ref = "sqldelight" }
+sqldelight-coroutines = { module = "app.cash.sqldelight:coroutines-extensions", version.ref = "sqldelight" }
+
+# Ktor
+ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
+ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }
+ktor-client-content-negotiation = { module = "io.ktor:ktor-client-content-negotiation", version.ref = "ktor" }
+ktor-serialization-kotlinx-json = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktor" }
+ktor-client-logging = { module = "io.ktor:ktor-client-logging", version.ref = "ktor" }
+
+# Koin
+koin-core = { module = "io.insert-koin:koin-core", version.ref = "koin" }
+koin-android = { module = "io.insert-koin:koin-android", version.ref = "koin" }
+koin-androidx-compose = { module = "io.insert-koin:koin-androidx-compose", version.ref = "koin" }
+koin-test = { module = "io.insert-koin:koin-test", version.ref = "koin" }
+
+# AndroidX & Compose
+androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "androidx-core" }
+androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidx-activity-compose" }
+androidx-lifecycle-runtime-ktx = { module = "androidx.lifecycle:lifecycle-runtime-ktx", version.ref = "androidx-lifecycle" }
+androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "androidx-lifecycle" }
+
+compose-bom = { module = "androidx.compose:compose-bom", version.ref = "compose-bom" }
+compose-ui = { module = "androidx.compose.ui:ui" }
+compose-ui-graphics = { module = "androidx.compose.ui:ui-graphics" }
+compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
+compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling" }
+compose-material3 = { module = "androidx.compose.material3:material3" }
+
+# Testing
+junit = { module = "junit:junit", version.ref = "junit" }
+androidx-test-ext = { module = "androidx.test.ext:junit", version.ref = "androidx-test-ext" }
+espresso-core = { module = "androidx.test.espresso:espresso-core", version.ref = "espresso" }
+kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+android-kotlin-multiplatform-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
+kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
+kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+sqldelight = { id = "app.cash.sqldelight", version.ref = "sqldelight" }

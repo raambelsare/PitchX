@@ -1,0 +1,26 @@
+-- PitchX Local Database Schema (v1)
+CREATE TABLE match_record (
+    id TEXT NOT NULL PRIMARY KEY,
+    title TEXT NOT NULL,
+    match_format TEXT NOT NULL,
+    overs INTEGER NOT NULL,
+    created_at INTEGER NOT NULL,
+    synced INTEGER NOT NULL DEFAULT 0
+);
+
+selectAllMatches:
+SELECT * FROM match_record ORDER BY created_at DESC;
+
+selectMatchById:
+SELECT * FROM match_record WHERE id = ?;
+
+insertMatch:
+INSERT OR REPLACE INTO match_record(id, title, match_format, overs, created_at, synced)
+VALUES (?, ?, ?, ?, ?, ?);
+
+deleteMatchById:
+DELETE FROM match_record WHERE id = ?;
+
+markMatchSynced:
+UPDATE match_record SET synced = 1 WHERE id = ?;
+

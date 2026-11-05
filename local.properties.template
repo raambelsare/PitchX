@@ -1,0 +1,14 @@
+## PitchX Local Environment Configuration Template
+## Copy this file to 'local.properties' and fill in your local system paths and credentials.
+## NEVER commit 'local.properties' to version control.
+
+# Android SDK directory path
+# macOS default: /Users/<username>/Library/Android/sdk
+# Linux default: /home/<username>/Android/Sdk
+# Windows default: C\:\\Users\\<username>\\AppData\\Local\\Android\\Sdk
+sdk.dir=/path/to/android/sdk
+
+# Supabase Project Configuration (for future integration)
+# supabase.url=https://your-project.supabase.co
+# supabase.anon.key=your-anon-public-key
+
