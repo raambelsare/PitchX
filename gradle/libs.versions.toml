@@ -8,7 +8,7 @@ agp = "9.4.1"
 # Kotlin 2.4.21 is the newest; upgrading to 2.4.x is a larger jump requiring full testing.
 # Decision: Bump to 2.2.21 patch if available; keep 2.2.10 as latest 2.2 patch verified.
 # Source: https://kotlinlang.org/docs/releases.html
-kotlin = "2.2.10"
+kotlin = "2.4.21"
 
 # Kotlin Libraries
 # coroutines 1.11.0: Latest stable (2026). Source: https://github.com/Kotlin/kotlinx.coroutines/releases

@@ -3,9 +3,9 @@
 PitchX 2.0 is an offline-first cricket scoring and tournament community app built with Kotlin Multiplatform (KMP), Jetpack Compose, and SQLDelight.
 
 ## Prerequisites
-- **JDK:** OpenJDK 17, 21, or 25 (e.g. JetBrains Runtime bundled with Android Studio). Ensure `JAVA_HOME` is exported:
+- **JDK:** OpenJDK 17 (Pinned Java/Kotlin toolchain 17 is enforced across all modules). Ensure `JAVA_HOME` points to a JDK 17 installation (or allow Gradle Toolchains to provision it automatically via the Foojay resolver):
   ```bash
-  export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
+  export JAVA_HOME="/Users/<username>/.gradle/jdks/eclipse_adoptium-17-aarch64-os_x.2/jdk-17.0.20.1+1/Contents/Home"
   ```
 - **Android SDK:** API Level 37 (`android-37`), with Android Build Tools `34.0.0` or higher.
 - **Gradle:** Pinned via Gradle Wrapper (Gradle 9.6.0).

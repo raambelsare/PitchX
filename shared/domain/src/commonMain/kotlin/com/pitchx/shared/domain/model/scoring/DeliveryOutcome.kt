@@ -6,7 +6,9 @@ enum class WicketType {
     LBW,
     RUN_OUT,
     STUMPED,
-    HIT_WICKET
+    HIT_WICKET,
+    HIT_THE_BALL_TWICE,
+    OBSTRUCTING_THE_FIELD
 }
 
 sealed interface DeliveryOutcome {
@@ -39,7 +41,6 @@ sealed interface DeliveryOutcome {
             require(penaltyRuns >= 0) { "Wide penalty runs cannot be negative" }
             require(byesOrOverthrows >= 0) { "Byes/overthrows cannot be negative" }
         }
-        // Total runs conceded by bowler includes penalty + runs conceded on the wide
         override val runsConceded: Int = penaltyRuns + byesOrOverthrows
         override val isLegal: Boolean = false
     }
@@ -55,7 +56,6 @@ sealed interface DeliveryOutcome {
             require(runsOffBat >= 0) { "Runs off bat cannot be negative" }
             require(byesOrLegByes >= 0) { "Byes/leg byes cannot be negative" }
         }
-        // Bowler concedes penalty + bat runs. Byes on no-ball count for team but not credited to bowler
         override val runsConceded: Int = penaltyRuns + runsOffBat
         override val isLegal: Boolean = false
 
@@ -69,7 +69,7 @@ sealed interface DeliveryOutcome {
         init {
             require(runs > 0) { "Byes must be greater than 0" }
         }
-        override val runsConceded: Int = 0 // Not charged to bowler
+        override val runsConceded: Int = 0
         override val isLegal: Boolean = true
     }
 
@@ -80,7 +80,7 @@ sealed interface DeliveryOutcome {
         init {
             require(runs > 0) { "Leg byes must be greater than 0" }
         }
-        override val runsConceded: Int = 0 // Not charged to bowler
+        override val runsConceded: Int = 0
         override val isLegal: Boolean = true
     }
 
@@ -92,9 +92,16 @@ sealed interface DeliveryOutcome {
         init {
             require(runsOffBat >= 0) { "Runs off bat cannot be negative" }
             if (isFreeHitDelivery) {
-                // On a free hit, a batter can only be dismissed via RUN_OUT (or obstructing the field / hitting ball twice)
-                require(type == WicketType.RUN_OUT) {
-                    "Only Run Out dismissal is allowed on a Free Hit delivery, got: $type"
+                // Per Law 21.19 / ICC playing conditions:
+                // Batter can ONLY be dismissed via Run Out, Obstructing the Field, or Hit the Ball Twice.
+                // Bowled, Caught, LBW, Stumped, and Hit Wicket are strictly blocked.
+                val allowedOnFreeHit = setOf(
+                    WicketType.RUN_OUT,
+                    WicketType.OBSTRUCTING_THE_FIELD,
+                    WicketType.HIT_THE_BALL_TWICE
+                )
+                require(type in allowedOnFreeHit) {
+                    "Dismissal '$type' is not permitted on a Free Hit delivery. Only Run Out, Obstructing the Field, and Hit the Ball Twice are allowed."
                 }
             }
         }

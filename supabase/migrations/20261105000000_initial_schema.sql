@@ -1,5 +1,6 @@
 -- Supabase Match & Scoring Table Initial Migration
 -- Version: 20261105000000
+-- Enforces deny-by-default RLS with authenticated user policies only
 BEGIN;
 
 CREATE TABLE IF NOT EXISTS public.matches (
@@ -7,15 +8,24 @@ CREATE TABLE IF NOT EXISTS public.matches (
     title TEXT NOT NULL,
     match_format TEXT NOT NULL,
     overs INTEGER NOT NULL,
+    balls_per_over INTEGER NOT NULL DEFAULT 6,
+    wide_penalty_runs INTEGER NOT NULL DEFAULT 1,
+    no_ball_penalty_runs INTEGER NOT NULL DEFAULT 1,
+    has_free_hit BOOLEAN NOT NULL DEFAULT true,
+    owner_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
 );
 
+-- Enable RLS (Deny-by-default)
 ALTER TABLE public.matches ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY "Allow public read-access for matches"
-    ON public.matches FOR SELECT
-    USING (true);
+-- Allow authenticated owners to manage their own matches
+CREATE POLICY "Matches are accessible by owner"
+    ON public.matches
+    FOR ALL
+    TO authenticated
+    USING (auth.uid() = owner_id)
+    WITH CHECK (auth.uid() = owner_id);
 
 COMMIT;
-
