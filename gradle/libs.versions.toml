@@ -17,13 +17,13 @@ coroutines = "1.11.0"
 # serialization 1.8.0: Pinned; 1.12.0 is latest but may require Kotlin 2.4+.
 # Risk: 1.12.0 targets Kotlin 2.4+ stdlib types. Keep 1.8.0 for Kotlin 2.2.10 compatibility.
 # Source: https://github.com/Kotlin/kotlinx.serialization/releases
-serialization = "1.8.0"
+serialization = "1.12.0"
 
 # datetime 0.6.1: Pinned; 0.8.0 is latest (May 2026) but deprecates TimeZone serialization.
 # Risk: 0.7.0+ migrates Instant/Clock to kotlin.time stdlib — requires Kotlin 2.1+.
 # Decision: Bump to 0.7.0 since we are on Kotlin 2.2.10 which supports it.
 # Source: https://github.com/Kotlin/kotlinx-datetime/releases
-datetime = "0.7.0"
+datetime = "0.8.0"
 
 # Database & Networking
 # SQLDelight 2.1.0: Latest tested stable. 2.4.1 is newest; upgrading 2.0→2.1 has
@@ -32,20 +32,20 @@ datetime = "0.7.0"
 # SQLDelight 2.0.2: Suppresses sun.misc.Unsafe only in 2.1.0+.
 # Decision: Bump to 2.1.0 to fix the Unsafe warning and get documented KMP library plugin support.
 # Source: https://github.com/sqldelight/sqldelight/releases/tag/2.1.0
-sqldelight = "2.1.0"
+sqldelight = "2.4.1"
 
 # Ktor 3.4.3: Latest in 3.4.x (April 2026). 3.6.1 is newest but brings
 # experimental HTTP/3 and OIDC — scope creep for foundation sprint.
 # Keep 3.4.3 as the last stable non-experimental minor.
 # Source: https://ktor.io/changelog/
-ktor = "3.4.3"
+ktor = "3.6.1"
 
 # Dependency Injection
 # Koin 4.0.0: First Koin 4 release. 4.2.2 is latest stable (Kotlin 2.3.20+).
 # Koin 4.2.x requires Kotlin 2.3+. We are on 2.2.10.
 # Decision: Keep 4.0.0 — it is compatible with Kotlin 2.0+ and is stable.
 # Source: https://insert-koin.io/docs/setup/koin
-koin = "4.0.0"
+koin = "4.2.2"
 
 # AndroidX & Compose
 # core-ktx 1.13.1 → 1.19.1: Bump to latest stable. Source: https://developer.android.com/jetpack/androidx/releases/core
