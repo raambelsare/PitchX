@@ -92,12 +92,12 @@ sealed interface DeliveryOutcome {
         init {
             require(runsOffBat >= 0) { "Runs off bat cannot be negative" }
             if (isFreeHitDelivery) {
-                // Per ICC Men's Standard ODI/T20I Playing Conditions, clause 21.19 (Free Hit):
-                // "The bowler's end umpire shall signal Free Hit... The delivery following a No ball shall be a free hit...
-                // For any free hit, the striker can only be dismissed under the circumstances that apply for a No ball,
-                // even if the delivery for the free hit is called wide."
-                // Under ICC clause 21.18 (Dismissal during a No ball), the only permissible dismissals are:
-                // Run out, Hit the ball twice, Obstructing the field.
+                // Free Hit dismissal restrictions:
+                // Sourced from ICC Men's Standard T20I Playing Conditions (May 2023), Clauses 21.19 & 21.18:
+                // https://resources.pulse.icc-cricket.com/ICC/document/2023/11/02/b2d07572-c2e3-4638-b7eb-ba12a81878d6/ICC-Men-s-T20I-Playing-Conditions-May-2023.pdf
+                // Clause 21.19.1: "The delivery following a No ball shall be a free hit for whichever batter is facing it...
+                // For any free hit, the striker can only be dismissed under the circumstances that apply for a No ball, even if the delivery for the free hit is called Wide."
+                // Clause 21.18: Dismissal during a No ball is restricted to Run out, Hit the ball twice, or Obstructing the field.
                 // Bowled, Caught, LBW, Stumped, and Hit Wicket are strictly blocked.
                 val allowedOnFreeHit = setOf(
                     WicketType.RUN_OUT,

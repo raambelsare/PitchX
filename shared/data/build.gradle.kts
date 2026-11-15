@@ -33,6 +33,7 @@ kotlin {
             implementation(libs.kotlinx.coroutines.test)
             implementation(libs.koin.test)
             implementation(libs.sqldelight.driver.sqlite)
+            implementation(libs.ktor.client.mock)
         }
 
         androidMain.dependencies {
