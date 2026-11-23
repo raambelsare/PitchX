@@ -125,7 +125,7 @@ sealed interface DeliveryOutcomeDto {
     @Serializable
     data class LegBye(val runs: Int) : DeliveryOutcomeDto
     @Serializable
-    data class Wicket(val type: String) : DeliveryOutcomeDto
+    data class Wicket(val wicketTypeName: String) : DeliveryOutcomeDto
     @Serializable
     data class Penalty(val penaltyRuns: Int) : DeliveryOutcomeDto
 
@@ -136,7 +136,7 @@ sealed interface DeliveryOutcomeDto {
         is NoBall -> DeliveryOutcome.NoBall(penaltyRuns, runsOffBat, byesOrLegByes)
         is Bye -> DeliveryOutcome.Bye(runs)
         is LegBye -> DeliveryOutcome.LegBye(runs)
-        is Wicket -> DeliveryOutcome.Wicket(WicketType.valueOf(type))
+        is Wicket -> DeliveryOutcome.Wicket(WicketType.valueOf(wicketTypeName))
         is Penalty -> DeliveryOutcome.Penalty(penaltyRuns)
     }
 

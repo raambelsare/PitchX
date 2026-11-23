@@ -3,33 +3,41 @@ package com.pitchx.android
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import com.pitchx.shared.domain.model.scoring.OverState
-import com.pitchx.shared.domain.repository.MatchRepository
+import androidx.lifecycle.lifecycleScope
+import com.pitchx.android.scoring.ScoringIntent
+import com.pitchx.android.scoring.ScoringScreen
+import com.pitchx.android.scoring.ScoringViewModel
+import com.pitchx.shared.domain.model.scoring.MatchRules
+import com.pitchx.shared.domain.model.scoring.MatchState
+import com.pitchx.shared.domain.model.scoring.TeamRoster
+import com.pitchx.shared.domain.model.scoring.TossResult
+import com.pitchx.shared.domain.repository.EventStore
+import com.pitchx.shared.domain.repository.MatchScoringRepository
+import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 
 class MainActivity : ComponentActivity() {
 
-    // Verify Koin injection of a shared repository from domain
-    private val matchRepository: MatchRepository by inject()
+    private val matchScoringRepository: MatchScoringRepository by inject()
+    private val eventStore: EventStore by inject()
+
+    private val demoMatchId = "demo_match_sprint_1"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        val viewModel = ScoringViewModel(matchScoringRepository, eventStore)
+
+        lifecycleScope.launch {
+            seedDemoMatchIfMissing()
+            viewModel.processIntent(ScoringIntent.LoadMatch(demoMatchId))
+        }
 
         setContent {
             MaterialTheme {
@@ -37,55 +45,66 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    PlaceholderScreen(matchRepository)
+                    val uiState by viewModel.uiState.collectAsState()
+                    ScoringScreen(
+                        uiState = uiState,
+                        onIntent = { viewModel.processIntent(it) }
+                    )
                 }
             }
         }
     }
-}
 
-@Composable
-fun PlaceholderScreen(
-    matchRepository: MatchRepository,
-    modifier: Modifier = Modifier
-) {
-    val matches by matchRepository.observeAllMatches().collectAsState(initial = emptyList())
-    val sampleOver = OverState(overNumber = 1)
+    private suspend fun seedDemoMatchIfMissing() {
+        val existing = matchScoringRepository.getMatchState(demoMatchId)
+        if (existing.isSuccess) return
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Text(
-                text = "PitchX 2.0",
-                style = MaterialTheme.typography.headlineLarge,
-                color = MaterialTheme.colorScheme.primary
+        val demoTeamA = TeamRoster(
+            teamId = "team_ind",
+            teamName = "India",
+            squad = listOf(
+                "R. Sharma", "V. Kohli", "S. Yadav", "R. Pant",
+                "H. Pandya", "R. Jadeja", "A. Patel", "K. Yadav",
+                "M. Siraj", "J. Bumrah", "A. Singh"
+            ),
+            battingOrder = listOf(
+                "R. Sharma", "V. Kohli", "S. Yadav", "R. Pant",
+                "H. Pandya", "R. Jadeja", "A. Patel", "K. Yadav",
+                "M. Siraj", "J. Bumrah", "A. Singh"
             )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = "Android Foundation Verified",
-                style = MaterialTheme.typography.titleMedium
+        )
+
+        val demoTeamB = TeamRoster(
+            teamId = "team_aus",
+            teamName = "Australia",
+            squad = listOf(
+                "T. Head", "D. Warner", "M. Marsh", "S. Smith",
+                "G. Maxwell", "M. Stoinis", "T. David", "P. Cummins",
+                "M. Starc", "N. Lyon", "J. Hazlewood"
+            ),
+            battingOrder = listOf(
+                "T. Head", "D. Warner", "M. Marsh", "S. Smith",
+                "G. Maxwell", "M. Stoinis", "T. David", "P. Cummins",
+                "M. Starc", "N. Lyon", "J. Hazlewood"
             )
-            Spacer(modifier = Modifier.height(16.dp))
-            Text(
-                text = "Koin DI: Connected (${matchRepository::class.simpleName})",
-                style = MaterialTheme.typography.bodyMedium
-            )
-            Text(
-                text = "Local DB Store: ${matches.size} matches cached",
-                style = MaterialTheme.typography.bodyMedium
-            )
-            Text(
-                text = "Domain Cricket Rules: Balls per over = ${sampleOver.rules.ballsPerOver} (${sampleOver.remainingLegalBalls} remaining)",
-                style = MaterialTheme.typography.bodyMedium
-            )
-        }
+        )
+
+        val demoMatch = MatchState(
+            matchId = demoMatchId,
+            rules = MatchRules(
+                maxOvers = 20,
+                ballsPerOver = 6,
+                playersPerSide = 11,
+                allOutWickets = 10,
+                maxOversPerBowler = 4,
+                fourBoundaryRuns = 4,
+                sixBoundaryRuns = 6
+            ),
+            teamA = demoTeamA,
+            teamB = demoTeamB,
+            tossResult = TossResult(wonByTeamId = "team_ind", electedToBat = true)
+        )
+
+        matchScoringRepository.saveMatchState(demoMatch)
     }
 }
-
