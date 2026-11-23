@@ -1,0 +1,112 @@
+package com.pitchx.shared.domain.model.scoring
+
+enum class InningsEndReason {
+    ALL_OUT,
+    NO_ELIGIBLE_BATTER_REMAINING,
+    MAX_OVERS_REACHED,
+    TARGET_ACHIEVED
+}
+
+sealed interface PendingAction {
+    data object None : PendingAction
+    data object BowlerSelectionRequired : PendingAction
+    data class NewBatterRequired(val vacantEnd: PitchEnd) : PendingAction
+}
+
+data class BatterScorecard(
+    val playerId: String,
+    val runsScored: Int = 0,
+    val ballsFaced: Int = 0,
+    val fours: Int = 0,
+    val sixes: Int = 0,
+    val dismissal: DismissalDetails? = null,
+    val isNotOut: Boolean = true
+)
+
+data class BowlerFigures(
+    val playerId: String,
+    val legalDeliveriesBowled: Int = 0,
+    val maidens: Int = 0,
+    val runsConceded: Int = 0,
+    val wicketsTaken: Int = 0,
+    val dotBalls: Int = 0,
+    val widesConceded: Int = 0,
+    val noBallsConceded: Int = 0
+) {
+    val oversBowledString: String
+        get() {
+            val completed = legalDeliveriesBowled / 6
+            val remainder = legalDeliveriesBowled % 6
+            return "$completed.$remainder"
+        }
+}
+
+data class ExtrasBreakdown(
+    val wides: Int = 0,
+    val noBalls: Int = 0,
+    val byes: Int = 0,
+    val legByes: Int = 0
+) {
+    val totalExtras: Int get() = wides + noBalls + byes + legByes
+}
+
+data class FallOfWicket(
+    val wicketNumber: Int,
+    val runsAtFall: Int,
+    val dismissedBatterId: String,
+    val overNumber: Int,
+    val ballInOver: Int
+)
+
+data class Partnership(
+    val batter1Id: String,
+    val batter2Id: String,
+    val runs: Int,
+    val balls: Int
+)
+
+data class InningsState(
+    val inningsNumber: Int,
+    val battingTeamId: String,
+    val bowlingTeamId: String,
+    val currentRuns: Int = 0,
+    val wicketsFallen: Int = 0,
+    val overState: OverState,
+    val currentStrikerId: String,
+    val currentNonStrikerId: String,
+    val currentBowlerId: String? = null,
+    val previousBowlerId: String? = null,
+    val isFreeHitActive: Boolean = false,
+    val isInningsComplete: Boolean = false,
+    val completionReason: InningsEndReason? = null,
+    val targetRuns: Int? = null,
+    val pendingAction: PendingAction = PendingAction.None,
+    val batterScorecards: Map<String, BatterScorecard> = emptyMap(),
+    val bowlerFigures: Map<String, BowlerFigures> = emptyMap(),
+    val extras: ExtrasBreakdown = ExtrasBreakdown(),
+    val fallOfWickets: List<FallOfWicket> = emptyList(),
+    val currentOverRunsConceded: Int = 0,
+    val currentPartnership: Partnership = Partnership("", "", 0, 0),
+    val completedPartnerships: List<Partnership> = emptyList()
+) {
+    val totalLegalDeliveries: Int
+        get() = (overState.overNumber - 1) * overState.rules.ballsPerOver + overState.legalBallCount
+
+    val currentRunRate: Double
+        get() {
+            if (totalLegalDeliveries == 0) return 0.0
+            val overs = totalLegalDeliveries / overState.rules.ballsPerOver.toDouble()
+            return currentRuns / overs
+        }
+
+    val requiredRunRate: Double?
+        get() {
+            val target = targetRuns ?: return null
+            val runsNeeded = (target - currentRuns).coerceAtLeast(0)
+            val totalMatchBalls = overState.rules.maxOvers * overState.rules.ballsPerOver
+            val ballsRemaining = (totalMatchBalls - totalLegalDeliveries).coerceAtLeast(0)
+            if (ballsRemaining == 0) return if (runsNeeded == 0) 0.0 else Double.POSITIVE_INFINITY
+            val oversRemaining = ballsRemaining / overState.rules.ballsPerOver.toDouble()
+            return runsNeeded / oversRemaining
+        }
+}

@@ -148,7 +148,7 @@ class OverStateTest {
         var over = OverState().recordDelivery(DeliveryOutcome.NoBall(penaltyRuns = 1))
         assertTrue(over.isNextBallFreeHit)
 
-        over = over.recordDelivery(DeliveryOutcome.Wide(penaltyRuns = 1, isFreeHitDelivery = true))
+        over = over.recordDelivery(DeliveryOutcome.Wide(penaltyRuns = 1))
         assertTrue(over.isNextBallFreeHit)
     }
 
@@ -157,75 +157,37 @@ class OverStateTest {
         var over = OverState().recordDelivery(DeliveryOutcome.NoBall(penaltyRuns = 1))
         assertTrue(over.isNextBallFreeHit)
 
-        over = over.recordDelivery(DeliveryOutcome.Dot(isFreeHitDelivery = true))
+        over = over.recordDelivery(DeliveryOutcome.Dot())
         assertFalse(over.isNextBallFreeHit)
         assertEquals(1, over.legalBallCount)
     }
 
     @Test
-    fun `bowled dismissal on free hit is forbidden by domain rules`() {
-        assertFailsWith<IllegalArgumentException> {
-            DeliveryOutcome.Wicket(type = WicketType.BOWLED, isFreeHitDelivery = true)
-        }
-    }
-
-    @Test
-    fun `caught dismissal on free hit is forbidden by domain rules`() {
-        assertFailsWith<IllegalArgumentException> {
-            DeliveryOutcome.Wicket(type = WicketType.CAUGHT, isFreeHitDelivery = true)
-        }
-    }
-
-    @Test
-    fun `lbw dismissal on free hit is forbidden by domain rules`() {
-        assertFailsWith<IllegalArgumentException> {
-            DeliveryOutcome.Wicket(type = WicketType.LBW, isFreeHitDelivery = true)
-        }
-    }
-
-    @Test
-    fun `stumped dismissal on free hit is forbidden by domain rules`() {
-        assertFailsWith<IllegalArgumentException> {
-            DeliveryOutcome.Wicket(type = WicketType.STUMPED, isFreeHitDelivery = true)
-        }
-    }
-
-    @Test
-    fun `hit wicket dismissal on free hit is forbidden by domain rules`() {
-        assertFailsWith<IllegalArgumentException> {
-            DeliveryOutcome.Wicket(type = WicketType.HIT_WICKET, isFreeHitDelivery = true)
-        }
-    }
-
-    @Test
-    fun `run-out dismissal on free hit is allowed`() {
-        val runOutOnFreeHit = DeliveryOutcome.Wicket(
+    fun `run-out dismissal is allowed on a legal ball`() {
+        val runOut = DeliveryOutcome.Wicket(
             type = WicketType.RUN_OUT,
-            runsOffBat = 1,
-            isFreeHitDelivery = true
+            runsOffBat = 1
         )
-        val over = OverState().recordDelivery(runOutOnFreeHit)
+        val over = OverState().recordDelivery(runOut)
         assertEquals(1, over.legalBallCount)
         assertEquals(1, over.totalRunsConceded)
     }
 
     @Test
-    fun `obstructing the field dismissal on free hit is allowed`() {
-        val obstructingOnFreeHit = DeliveryOutcome.Wicket(
-            type = WicketType.OBSTRUCTING_THE_FIELD,
-            isFreeHitDelivery = true
+    fun `obstructing the field dismissal is allowed on a legal ball`() {
+        val obstructing = DeliveryOutcome.Wicket(
+            type = WicketType.OBSTRUCTING_THE_FIELD
         )
-        val over = OverState().recordDelivery(obstructingOnFreeHit)
+        val over = OverState().recordDelivery(obstructing)
         assertEquals(1, over.legalBallCount)
     }
 
     @Test
-    fun `hit the ball twice dismissal on free hit is allowed`() {
-        val hitBallTwiceOnFreeHit = DeliveryOutcome.Wicket(
-            type = WicketType.HIT_THE_BALL_TWICE,
-            isFreeHitDelivery = true
+    fun `hit the ball twice dismissal is allowed on a legal ball`() {
+        val hitBallTwice = DeliveryOutcome.Wicket(
+            type = WicketType.HIT_THE_BALL_TWICE
         )
-        val over = OverState().recordDelivery(hitBallTwiceOnFreeHit)
+        val over = OverState().recordDelivery(hitBallTwice)
         assertEquals(1, over.legalBallCount)
     }
 

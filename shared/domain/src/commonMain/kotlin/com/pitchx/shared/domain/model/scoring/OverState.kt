@@ -21,7 +21,7 @@ data class OverState(
 
         val willNextBeFreeHit = when {
             rules.hasFreeHitOnNoBall && outcome is DeliveryOutcome.NoBall -> true
-            // If currently on a free hit and ball is illegal (wide or another no-ball), free hit carries over
+            // If currently on a free hit and ball is illegal (wide or another no-ball), free hit remains
             isNextBallFreeHit && !outcome.isLegal -> true
             else -> false
         }
