@@ -1,0 +1,9 @@
+-- Initial schema
+CREATE TABLE match_record (
+    id TEXT NOT NULL PRIMARY KEY,
+    title TEXT NOT NULL,
+    match_format TEXT NOT NULL,
+    overs INTEGER NOT NULL,
+    created_at INTEGER NOT NULL,
+    synced INTEGER NOT NULL DEFAULT 0
+);

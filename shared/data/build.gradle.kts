@@ -48,6 +48,7 @@ sqldelight {
     databases {
         create("PitchXDatabase") {
             packageName.set("com.pitchx.shared.data.local")
+            deriveSchemaFromMigrations.set(true)
         }
     }
 }

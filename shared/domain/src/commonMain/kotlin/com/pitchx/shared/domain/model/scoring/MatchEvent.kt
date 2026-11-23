@@ -71,3 +71,86 @@ sealed interface MatchEvent {
         val targetEventId: String
     ) : MatchEvent
 }
+
+/**
+ * Draft events provided by callers without store-assigned id, sequenceNumber, or timestamp.
+ * The EventStore assigns id, sequenceNumber, and timestampEpochMs atomically in a single transaction.
+ */
+sealed interface MatchEventDraft {
+    data class InningsStarted(
+        val inningsNumber: Int,
+        val battingTeamId: String,
+        val bowlingTeamId: String,
+        val strikerId: String,
+        val nonStrikerId: String
+    ) : MatchEventDraft
+
+    data class BowlerSelected(
+        val bowlerId: String
+    ) : MatchEventDraft
+
+    data class Delivery(
+        val outcome: DeliveryOutcome,
+        val runsRan: Int = 0,
+        val dismissal: DismissalDetails? = null
+    ) : MatchEventDraft
+
+    data class NewBatter(
+        val batterId: String
+    ) : MatchEventDraft
+
+    data class BatterRetired(
+        val batterId: String,
+        val isOut: Boolean
+    ) : MatchEventDraft
+
+    data class EventVoided(
+        val targetEventId: String
+    ) : MatchEventDraft
+
+    fun toEvent(id: String, sequenceNumber: Long, timestampEpochMs: Long): MatchEvent = when (this) {
+        is InningsStarted -> MatchEvent.InningsStarted(
+            id = id,
+            sequenceNumber = sequenceNumber,
+            timestampEpochMs = timestampEpochMs,
+            inningsNumber = inningsNumber,
+            battingTeamId = battingTeamId,
+            bowlingTeamId = bowlingTeamId,
+            strikerId = strikerId,
+            nonStrikerId = nonStrikerId
+        )
+        is BowlerSelected -> MatchEvent.BowlerSelected(
+            id = id,
+            sequenceNumber = sequenceNumber,
+            timestampEpochMs = timestampEpochMs,
+            bowlerId = bowlerId
+        )
+        is Delivery -> MatchEvent.Delivery(
+            id = id,
+            sequenceNumber = sequenceNumber,
+            timestampEpochMs = timestampEpochMs,
+            outcome = outcome,
+            runsRan = runsRan,
+            dismissal = dismissal
+        )
+        is NewBatter -> MatchEvent.NewBatter(
+            id = id,
+            sequenceNumber = sequenceNumber,
+            timestampEpochMs = timestampEpochMs,
+            batterId = batterId
+        )
+        is BatterRetired -> MatchEvent.BatterRetired(
+            id = id,
+            sequenceNumber = sequenceNumber,
+            timestampEpochMs = timestampEpochMs,
+            batterId = batterId,
+            isOut = isOut
+        )
+        is EventVoided -> MatchEvent.EventVoided(
+            id = id,
+            sequenceNumber = sequenceNumber,
+            timestampEpochMs = timestampEpochMs,
+            targetEventId = targetEventId
+        )
+    }
+}

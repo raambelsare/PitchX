@@ -50,4 +50,8 @@ sealed interface ScoringError {
 
     // Replay failure
     data class ReplayCorruption(val sequenceNumber: Long, val details: String) : ScoringError
+
+    // Storage and infrastructure errors
+    data class StorageError(val message: String, val cause: Throwable? = null) : ScoringError
+    data class MatchNotFound(val matchId: String) : ScoringError
 }

@@ -1,0 +1,305 @@
+package com.pitchx.shared.data.local.serialization
+
+import com.pitchx.shared.domain.model.scoring.*
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+val scoringJson = Json {
+    ignoreUnknownKeys = true
+    isLenient = true
+    encodeDefaults = true
+    classDiscriminator = "type"
+}
+
+// -------------------------------------------------------------
+// DTOs for MatchRules, TeamRoster, TossResult, MatchResult
+// -------------------------------------------------------------
+
+@Serializable
+data class MatchRulesDto(
+    val maxOvers: Int,
+    val ballsPerOver: Int,
+    val maxOversPerBowler: Int? = null,
+    val playersPerSide: Int,
+    val allOutWickets: Int,
+    val widePenaltyRuns: Int,
+    val noBallPenaltyRuns: Int,
+    val hasFreeHitOnNoBall: Boolean,
+    val fourBoundaryRuns: Int,
+    val sixBoundaryRuns: Int
+) {
+    fun toDomain(): MatchRules = MatchRules(
+        maxOvers = maxOvers,
+        ballsPerOver = ballsPerOver,
+        maxOversPerBowler = maxOversPerBowler,
+        playersPerSide = playersPerSide,
+        allOutWickets = allOutWickets,
+        widePenaltyRuns = widePenaltyRuns,
+        noBallPenaltyRuns = noBallPenaltyRuns,
+        hasFreeHitOnNoBall = hasFreeHitOnNoBall,
+        fourBoundaryRuns = fourBoundaryRuns,
+        sixBoundaryRuns = sixBoundaryRuns
+    )
+
+    companion object {
+        fun fromDomain(rules: MatchRules): MatchRulesDto = MatchRulesDto(
+            maxOvers = rules.maxOvers,
+            ballsPerOver = rules.ballsPerOver,
+            maxOversPerBowler = rules.maxOversPerBowler,
+            playersPerSide = rules.playersPerSide,
+            allOutWickets = rules.allOutWickets,
+            widePenaltyRuns = rules.widePenaltyRuns,
+            noBallPenaltyRuns = rules.noBallPenaltyRuns,
+            hasFreeHitOnNoBall = rules.hasFreeHitOnNoBall,
+            fourBoundaryRuns = rules.fourBoundaryRuns,
+            sixBoundaryRuns = rules.sixBoundaryRuns
+        )
+    }
+}
+
+@Serializable
+data class TeamRosterDto(
+    val teamId: String,
+    val teamName: String,
+    val squad: List<String>,
+    val battingOrder: List<String>
+) {
+    fun toDomain(): TeamRoster = TeamRoster(
+        teamId = teamId,
+        teamName = teamName,
+        squad = squad,
+        battingOrder = battingOrder
+    )
+
+    companion object {
+        fun fromDomain(roster: TeamRoster): TeamRosterDto = TeamRosterDto(
+            teamId = roster.teamId,
+            teamName = roster.teamName,
+            squad = roster.squad,
+            battingOrder = roster.battingOrder
+        )
+    }
+}
+
+@Serializable
+sealed interface MatchResultDto {
+    @Serializable
+    data class WinByRuns(val winningTeamId: String, val runMargin: Int) : MatchResultDto
+    @Serializable
+    data class WinByWickets(val winningTeamId: String, val wicketsMargin: Int, val ballsRemaining: Int) : MatchResultDto
+    @Serializable
+    data object Tie : MatchResultDto
+
+    fun toDomain(): MatchResult = when (this) {
+        is WinByRuns -> MatchResult.WinByRuns(winningTeamId, runMargin)
+        is WinByWickets -> MatchResult.WinByWickets(winningTeamId, wicketsMargin, ballsRemaining)
+        is Tie -> MatchResult.Tie
+    }
+
+    companion object {
+        fun fromDomain(result: MatchResult): MatchResultDto = when (result) {
+            is MatchResult.WinByRuns -> WinByRuns(result.winningTeamId, result.runMargin)
+            is MatchResult.WinByWickets -> WinByWickets(result.winningTeamId, result.wicketsMargin, result.ballsRemaining)
+            is MatchResult.Tie -> Tie
+        }
+    }
+}
+
+// -------------------------------------------------------------
+// DTOs for MatchEvent
+// -------------------------------------------------------------
+
+@Serializable
+sealed interface DeliveryOutcomeDto {
+    @Serializable
+    data class Dot(val dummy: Int = 0) : DeliveryOutcomeDto
+    @Serializable
+    data class Runs(val runs: Int) : DeliveryOutcomeDto
+    @Serializable
+    data class Wide(val penaltyRuns: Int = 1, val byesOrOverthrows: Int = 0) : DeliveryOutcomeDto
+    @Serializable
+    data class NoBall(val penaltyRuns: Int = 1, val runsOffBat: Int = 0, val byesOrLegByes: Int = 0) : DeliveryOutcomeDto
+    @Serializable
+    data class Bye(val runs: Int) : DeliveryOutcomeDto
+    @Serializable
+    data class LegBye(val runs: Int) : DeliveryOutcomeDto
+    @Serializable
+    data class Wicket(val type: String) : DeliveryOutcomeDto
+    @Serializable
+    data class Penalty(val penaltyRuns: Int) : DeliveryOutcomeDto
+
+    fun toDomain(): DeliveryOutcome = when (this) {
+        is Dot -> DeliveryOutcome.Dot()
+        is Runs -> DeliveryOutcome.Runs(runs)
+        is Wide -> DeliveryOutcome.Wide(penaltyRuns, byesOrOverthrows)
+        is NoBall -> DeliveryOutcome.NoBall(penaltyRuns, runsOffBat, byesOrLegByes)
+        is Bye -> DeliveryOutcome.Bye(runs)
+        is LegBye -> DeliveryOutcome.LegBye(runs)
+        is Wicket -> DeliveryOutcome.Wicket(WicketType.valueOf(type))
+        is Penalty -> DeliveryOutcome.Penalty(penaltyRuns)
+    }
+
+    companion object {
+        fun fromDomain(domain: DeliveryOutcome): DeliveryOutcomeDto = when (domain) {
+            is DeliveryOutcome.Dot -> Dot()
+            is DeliveryOutcome.Runs -> Runs(domain.runs)
+            is DeliveryOutcome.Wide -> Wide(domain.penaltyRuns, domain.byesOrOverthrows)
+            is DeliveryOutcome.NoBall -> NoBall(domain.penaltyRuns, domain.runsOffBat, domain.byesOrLegByes)
+            is DeliveryOutcome.Bye -> Bye(domain.runs)
+            is DeliveryOutcome.LegBye -> LegBye(domain.runs)
+            is DeliveryOutcome.Wicket -> Wicket(domain.type.name)
+            is DeliveryOutcome.Penalty -> Penalty(domain.penaltyRuns)
+        }
+    }
+}
+
+@Serializable
+data class DismissalDetailsDto(
+    val dismissedBatterId: String,
+    val type: String,
+    val assistedById: String? = null,
+    val dismissedAtEnd: String
+) {
+    fun toDomain(): DismissalDetails = DismissalDetails(
+        dismissedBatterId = dismissedBatterId,
+        type = WicketType.valueOf(type),
+        assistedById = assistedById,
+        dismissedAtEnd = PitchEnd.valueOf(dismissedAtEnd)
+    )
+
+    companion object {
+        fun fromDomain(details: DismissalDetails): DismissalDetailsDto = DismissalDetailsDto(
+            dismissedBatterId = details.dismissedBatterId,
+            type = details.type.name,
+            assistedById = details.assistedById,
+            dismissedAtEnd = details.dismissedAtEnd.name
+        )
+    }
+}
+
+@Serializable
+sealed interface MatchEventPayloadDto {
+    @Serializable
+    data class InningsStarted(
+        val inningsNumber: Int,
+        val battingTeamId: String,
+        val bowlingTeamId: String,
+        val strikerId: String,
+        val nonStrikerId: String
+    ) : MatchEventPayloadDto
+
+    @Serializable
+    data class BowlerSelected(
+        val bowlerId: String
+    ) : MatchEventPayloadDto
+
+    @Serializable
+    data class Delivery(
+        val outcome: DeliveryOutcomeDto,
+        val runsRan: Int = 0,
+        val dismissal: DismissalDetailsDto? = null
+    ) : MatchEventPayloadDto
+
+    @Serializable
+    data class NewBatter(
+        val batterId: String
+    ) : MatchEventPayloadDto
+
+    @Serializable
+    data class BatterRetired(
+        val batterId: String,
+        val isOut: Boolean
+    ) : MatchEventPayloadDto
+
+    @Serializable
+    data class EventVoided(
+        val targetEventId: String
+    ) : MatchEventPayloadDto
+
+    companion object {
+        fun fromDomain(event: MatchEvent): MatchEventPayloadDto = when (event) {
+            is MatchEvent.InningsStarted -> InningsStarted(
+                inningsNumber = event.inningsNumber,
+                battingTeamId = event.battingTeamId,
+                bowlingTeamId = event.bowlingTeamId,
+                strikerId = event.strikerId,
+                nonStrikerId = event.nonStrikerId
+            )
+            is MatchEvent.BowlerSelected -> BowlerSelected(event.bowlerId)
+            is MatchEvent.Delivery -> Delivery(
+                outcome = DeliveryOutcomeDto.fromDomain(event.outcome),
+                runsRan = event.runsRan,
+                dismissal = event.dismissal?.let { DismissalDetailsDto.fromDomain(it) }
+            )
+            is MatchEvent.NewBatter -> NewBatter(event.batterId)
+            is MatchEvent.BatterRetired -> BatterRetired(event.batterId, event.isOut)
+            is MatchEvent.EventVoided -> EventVoided(event.targetEventId)
+        }
+
+        fun fromDraft(draft: MatchEventDraft): MatchEventPayloadDto = when (draft) {
+            is MatchEventDraft.InningsStarted -> InningsStarted(
+                inningsNumber = draft.inningsNumber,
+                battingTeamId = draft.battingTeamId,
+                bowlingTeamId = draft.bowlingTeamId,
+                strikerId = draft.strikerId,
+                nonStrikerId = draft.nonStrikerId
+            )
+            is MatchEventDraft.BowlerSelected -> BowlerSelected(draft.bowlerId)
+            is MatchEventDraft.Delivery -> Delivery(
+                outcome = DeliveryOutcomeDto.fromDomain(draft.outcome),
+                runsRan = draft.runsRan,
+                dismissal = draft.dismissal?.let { DismissalDetailsDto.fromDomain(it) }
+            )
+            is MatchEventDraft.NewBatter -> NewBatter(draft.batterId)
+            is MatchEventDraft.BatterRetired -> BatterRetired(draft.batterId, draft.isOut)
+            is MatchEventDraft.EventVoided -> EventVoided(draft.targetEventId)
+        }
+    }
+
+    fun toDomain(id: String, sequenceNumber: Long, timestampEpochMs: Long): MatchEvent = when (this) {
+        is InningsStarted -> MatchEvent.InningsStarted(
+            id = id,
+            sequenceNumber = sequenceNumber,
+            timestampEpochMs = timestampEpochMs,
+            inningsNumber = inningsNumber,
+            battingTeamId = battingTeamId,
+            bowlingTeamId = bowlingTeamId,
+            strikerId = strikerId,
+            nonStrikerId = nonStrikerId
+        )
+        is BowlerSelected -> MatchEvent.BowlerSelected(
+            id = id,
+            sequenceNumber = sequenceNumber,
+            timestampEpochMs = timestampEpochMs,
+            bowlerId = bowlerId
+        )
+        is Delivery -> MatchEvent.Delivery(
+            id = id,
+            sequenceNumber = sequenceNumber,
+            timestampEpochMs = timestampEpochMs,
+            outcome = outcome.toDomain(),
+            runsRan = runsRan,
+            dismissal = dismissal?.toDomain()
+        )
+        is NewBatter -> MatchEvent.NewBatter(
+            id = id,
+            sequenceNumber = sequenceNumber,
+            timestampEpochMs = timestampEpochMs,
+            batterId = batterId
+        )
+        is BatterRetired -> MatchEvent.BatterRetired(
+            id = id,
+            sequenceNumber = sequenceNumber,
+            timestampEpochMs = timestampEpochMs,
+            batterId = batterId,
+            isOut = isOut
+        )
+        is EventVoided -> MatchEvent.EventVoided(
+            id = id,
+            sequenceNumber = sequenceNumber,
+            timestampEpochMs = timestampEpochMs,
+            targetEventId = targetEventId
+        )
+    }
+}
