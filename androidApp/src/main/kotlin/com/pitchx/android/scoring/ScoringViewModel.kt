@@ -21,12 +21,10 @@ class ScoringViewModel(
 ) : ViewModel() {
 
     private val scope get() = coroutineScope ?: viewModelScope
-
     private val _uiState = MutableStateFlow(ScoringUiState(isLoading = true))
     val uiState: StateFlow<ScoringUiState> = _uiState.asStateFlow()
 
     private val actionMutex = Mutex()
-
     private var currentMatchState: MatchState? = null
     private var currentInningsState: InningsState? = null
     private var activeEvents: List<MatchEvent> = emptyList()
@@ -37,10 +35,7 @@ class ScoringViewModel(
                 _uiState.update { it.copy(errorMessage = null) }
                 return@launch
             }
-
-            actionMutex.withLock {
-                handleIntent(intent)
-            }
+            actionMutex.withLock { handleIntent(intent) }
         }
     }
 
@@ -91,33 +86,22 @@ class ScoringViewModel(
             _uiState.update { it.copy(isLoading = false, errorMessage = "Match not found: $matchId") }
             return
         }
-
         val match = (matchResult as ScoringResult.Success).value
         currentMatchState = match
-
-        val inningsNumber = if (match.inningsList.isNotEmpty()) {
-            match.inningsList.last().inningsNumber
-        } else {
-            1
-        }
-
+        val inningsNumber = match.inningsList.lastOrNull()?.inningsNumber ?: 1
         refreshInnings(match, inningsNumber)
     }
 
     private suspend fun refreshInnings(match: MatchState, inningsNumber: Int) {
-        val eventsRes = eventStore.getActiveEvents(match.matchId, inningsNumber)
+        val eventsRes = ScoringLifecycleHandler.resolveActiveEvents(eventStore, match.matchId, inningsNumber)
         if (eventsRes is ScoringResult.Failure) {
             _uiState.update { it.copy(isLoading = false, errorMessage = "Failed to load events: ${eventsRes.error}") }
             return
         }
-
         activeEvents = (eventsRes as ScoringResult.Success).value
 
-        val battingTeam = if (inningsNumber == 1) {
-            if (match.tossResult.electedToBat) match.teamA else match.teamB
-        } else {
-            if (match.tossResult.electedToBat) match.teamB else match.teamA
-        }
+        val battingTeam = ScoringLifecycleHandler.resolveBattingTeam(match, inningsNumber)
+        val bowlingTeam = ScoringLifecycleHandler.resolveBowlingTeam(match, battingTeam)
 
         if (activeEvents.isEmpty()) {
             val available = battingTeam.squad.map { PlayerSelectionUiModel(it, it) }
@@ -127,7 +111,7 @@ class ScoringViewModel(
                     matchId = match.matchId,
                     inningsNumber = inningsNumber,
                     battingTeamName = battingTeam.teamName,
-                    bowlingTeamName = if (battingTeam.teamId == match.teamA.teamId) match.teamB.teamName else match.teamA.teamName,
+                    bowlingTeamName = bowlingTeam.teamName,
                     pendingDialog = ScoringDialogState.SelectOpeners(available, inningsNumber),
                     isKeypadEnabled = false,
                     canUndo = false
@@ -136,13 +120,16 @@ class ScoringViewModel(
             return
         }
 
+        applyReplayedState(match, inningsNumber, battingTeam)
+    }
+
+    private suspend fun applyReplayedState(match: MatchState, inningsNumber: Int, battingTeam: TeamRoster) {
         val prevInnings = match.inningsList.firstOrNull { it.inningsNumber == 1 }
         val replayRes = ScoringEngine.deriveInningsState(activeEvents, match.rules, battingTeam, prevInnings)
         if (replayRes is ScoringResult.Failure) {
             _uiState.update { it.copy(isLoading = false, errorMessage = "Corrupted innings state: ${replayRes.error}") }
             return
         }
-
         val inningsState = (replayRes as ScoringResult.Success).value
         currentInningsState = inningsState
 
@@ -159,62 +146,38 @@ class ScoringViewModel(
         }
 
         val canUndo = ScoringEngine.computeEventsToVoidForUndo(activeEvents).isNotEmpty()
-        val mappedState = ScoringUiStateMapper.mapToUiState(updatedMatch, inningsState, canUndo)
-        _uiState.value = mappedState
+        _uiState.value = ScoringUiStateMapper.mapToUiState(updatedMatch, inningsState, canUndo)
     }
 
     private suspend fun submitOpeners(strikerId: String, nonStrikerId: String) {
         val match = currentMatchState ?: return
-        val inningsNumber = _uiState.value.inningsNumber
-        val battingTeam = if (inningsNumber == 1) {
-            if (match.tossResult.electedToBat) match.teamA else match.teamB
-        } else {
-            if (match.tossResult.electedToBat) match.teamB else match.teamA
-        }
-        val bowlingTeam = if (battingTeam.teamId == match.teamA.teamId) match.teamB else match.teamA
-
-        val draft = MatchEventDraft.InningsStarted(
-            inningsNumber = inningsNumber,
-            battingTeamId = battingTeam.teamId,
-            bowlingTeamId = bowlingTeam.teamId,
-            strikerId = strikerId,
-            nonStrikerId = nonStrikerId
-        )
-
-        val appendRes = eventStore.appendEvent(match.matchId, inningsNumber, draft)
-        if (appendRes is ScoringResult.Failure) {
-            _uiState.update { it.copy(errorMessage = "Failed to start innings: ${appendRes.error}") }
+        val res = ScoringLifecycleHandler.submitOpeners(match, _uiState.value.inningsNumber, eventStore, strikerId, nonStrikerId)
+        if (res is ScoringResult.Failure) {
+            _uiState.update { it.copy(errorMessage = "Failed to start innings: ${res.error}") }
             return
         }
-
-        refreshInnings(match, inningsNumber)
+        refreshInnings(match, _uiState.value.inningsNumber)
     }
 
     private suspend fun submitBowler(bowlerId: String) {
         val match = currentMatchState ?: return
         val innings = currentInningsState ?: return
-        val draft = MatchEventDraft.BowlerSelected(bowlerId)
-
-        val appendRes = eventStore.appendEvent(match.matchId, innings.inningsNumber, draft)
-        if (appendRes is ScoringResult.Failure) {
-            _uiState.update { it.copy(errorMessage = "Failed to select bowler: ${appendRes.error}") }
+        val res = ScoringLifecycleHandler.submitBowler(match, innings.inningsNumber, eventStore, bowlerId)
+        if (res is ScoringResult.Failure) {
+            _uiState.update { it.copy(errorMessage = "Failed to select bowler: ${res.error}") }
             return
         }
-
         refreshInnings(match, innings.inningsNumber)
     }
 
     private suspend fun submitNewBatter(batterId: String) {
         val match = currentMatchState ?: return
         val innings = currentInningsState ?: return
-        val draft = MatchEventDraft.NewBatter(batterId)
-
-        val appendRes = eventStore.appendEvent(match.matchId, innings.inningsNumber, draft)
-        if (appendRes is ScoringResult.Failure) {
-            _uiState.update { it.copy(errorMessage = "Failed to enter new batter: ${appendRes.error}") }
+        val res = ScoringLifecycleHandler.submitNewBatter(match, innings.inningsNumber, eventStore, batterId)
+        if (res is ScoringResult.Failure) {
+            _uiState.update { it.copy(errorMessage = "Failed to enter new batter: ${res.error}") }
             return
         }
-
         refreshInnings(match, innings.inningsNumber)
     }
 
@@ -249,9 +212,7 @@ class ScoringViewModel(
     }
 
     private fun handlePromptCustomRuns(extraType: ExtraTypePrompt) {
-        _uiState.update {
-            it.copy(pendingDialog = ScoringDialogState.CustomExtrasPrompt(extraType))
-        }
+        _uiState.update { it.copy(pendingDialog = ScoringDialogState.CustomExtrasPrompt(extraType)) }
     }
 
     private suspend fun submitDismissal(
@@ -281,19 +242,11 @@ class ScoringViewModel(
     private suspend fun undoLastAction() {
         val match = currentMatchState ?: return
         val innings = currentInningsState ?: return
-
-        val toVoid = ScoringEngine.computeEventsToVoidForUndo(activeEvents)
-        if (toVoid.isEmpty()) {
-            _uiState.update { it.copy(errorMessage = "Nothing to undo") }
+        val res = ScoringLifecycleHandler.undoLastAction(match, innings.inningsNumber, eventStore, activeEvents)
+        if (res is ScoringResult.Failure) {
+            _uiState.update { it.copy(errorMessage = "Undo failed: ${res.error}") }
             return
         }
-
-        val voidRes = eventStore.voidEvents(match.matchId, innings.inningsNumber, toVoid)
-        if (voidRes is ScoringResult.Failure) {
-            _uiState.update { it.copy(errorMessage = "Undo failed: ${voidRes.error}") }
-            return
-        }
-
         refreshInnings(match, innings.inningsNumber)
     }
 }

@@ -36,19 +36,23 @@ data class BowlerFigures(
     val widesConceded: Int = 0,
     val noBallsConceded: Int = 0
 ) {
+    fun oversBowledString(ballsPerOver: Int = 6): String {
+        val completed = legalDeliveriesBowled / ballsPerOver
+        val remainder = legalDeliveriesBowled % ballsPerOver
+        return "$completed.$remainder"
+    }
+
     val oversBowledString: String
-        get() {
-            val completed = legalDeliveriesBowled / 6
-            val remainder = legalDeliveriesBowled % 6
-            return "$completed.$remainder"
-        }
+        get() = oversBowledString(6)
+
+    fun economyRate(ballsPerOver: Int = 6): Double {
+        if (legalDeliveriesBowled == 0) return 0.0
+        val overs = legalDeliveriesBowled / ballsPerOver.toDouble()
+        return runsConceded / overs
+    }
 
     val economyRate: Double
-        get() {
-            if (legalDeliveriesBowled == 0) return 0.0
-            val overs = legalDeliveriesBowled / 6.0
-            return runsConceded / overs
-        }
+        get() = economyRate(6)
 }
 
 data class ExtrasBreakdown(
