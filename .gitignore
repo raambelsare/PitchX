@@ -29,3 +29,8 @@ local.properties
 *.apk
 *.aab
 
+# Screenshots
+*.png
+docs/screenshots/
+
+

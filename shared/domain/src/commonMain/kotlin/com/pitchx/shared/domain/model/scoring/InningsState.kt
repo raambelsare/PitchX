@@ -21,7 +21,10 @@ data class BatterScorecard(
     val sixes: Int = 0,
     val dismissal: DismissalDetails? = null,
     val isNotOut: Boolean = true
-)
+) {
+    val strikeRate: Double
+        get() = if (ballsFaced > 0) (runsScored.toDouble() / ballsFaced) * 100.0 else 0.0
+}
 
 data class BowlerFigures(
     val playerId: String,
@@ -38,6 +41,13 @@ data class BowlerFigures(
             val completed = legalDeliveriesBowled / 6
             val remainder = legalDeliveriesBowled % 6
             return "$completed.$remainder"
+        }
+
+    val economyRate: Double
+        get() {
+            if (legalDeliveriesBowled == 0) return 0.0
+            val overs = legalDeliveriesBowled / 6.0
+            return runsConceded / overs
         }
 }
 
@@ -91,6 +101,13 @@ data class InningsState(
 ) {
     val totalLegalDeliveries: Int
         get() = (overState.overNumber - 1) * overState.rules.ballsPerOver + overState.legalBallCount
+
+    val oversFormatted: String
+        get() {
+            val completedOvers = totalLegalDeliveries / overState.rules.ballsPerOver
+            val remainderBalls = totalLegalDeliveries % overState.rules.ballsPerOver
+            return "$completedOvers.$remainderBalls"
+        }
 
     val currentRunRate: Double
         get() {

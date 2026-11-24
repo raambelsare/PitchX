@@ -25,7 +25,6 @@ class ScoringViewModel(
     private val _uiState = MutableStateFlow(ScoringUiState(isLoading = true))
     val uiState: StateFlow<ScoringUiState> = _uiState.asStateFlow()
 
-    // Concurrency guard against concurrent rapid taps
     private val actionMutex = Mutex()
 
     private var currentMatchState: MatchState? = null
@@ -38,12 +37,7 @@ class ScoringViewModel(
                 _uiState.update { it.copy(errorMessage = null) }
                 return@launch
             }
-            if (intent is ScoringIntent.DismissDialog) {
-                _uiState.update { it.copy(pendingDialog = ScoringDialogState.None) }
-                return@launch
-            }
 
-            // Lock all intent processing to prevent stale-state race conditions
             actionMutex.withLock {
                 handleIntent(intent)
             }
@@ -71,7 +65,22 @@ class ScoringViewModel(
             is ScoringIntent.SubmitCustomExtras -> recordDelivery(intent.outcome, intent.runsRan)
             is ScoringIntent.StartSecondInnings -> prepareSecondInnings()
             is ScoringIntent.UndoLastAction -> undoLastAction()
-            ScoringIntent.DismissDialog, ScoringIntent.DismissError -> Unit
+            is ScoringIntent.DismissDialog -> handleDismissDialog()
+            is ScoringIntent.DismissError -> Unit
+        }
+    }
+
+    private fun handleDismissDialog() {
+        val currentDialog = _uiState.value.pendingDialog
+        val isRequired = currentDialog is ScoringDialogState.SelectOpeners ||
+                currentDialog is ScoringDialogState.SelectBowler ||
+                currentDialog is ScoringDialogState.SelectNewBatter
+
+        if (!isRequired) {
+            _uiState.update {
+                val isComplete = currentInningsState?.isInningsComplete ?: false
+                it.copy(pendingDialog = ScoringDialogState.None, isKeypadEnabled = !isComplete)
+            }
         }
     }
 
@@ -86,7 +95,6 @@ class ScoringViewModel(
         val match = (matchResult as ScoringResult.Success).value
         currentMatchState = match
 
-        // Determine current innings number
         val inningsNumber = if (match.inningsList.isNotEmpty()) {
             match.inningsList.last().inningsNumber
         } else {
@@ -104,6 +112,7 @@ class ScoringViewModel(
         }
 
         activeEvents = (eventsRes as ScoringResult.Success).value
+
         val battingTeam = if (inningsNumber == 1) {
             if (match.tossResult.electedToBat) match.teamA else match.teamB
         } else {
@@ -111,193 +120,47 @@ class ScoringViewModel(
         }
 
         if (activeEvents.isEmpty()) {
-            // Need to start innings / select openers
+            val available = battingTeam.squad.map { PlayerSelectionUiModel(it, it) }
             _uiState.update {
                 it.copy(
                     isLoading = false,
                     matchId = match.matchId,
+                    inningsNumber = inningsNumber,
                     battingTeamName = battingTeam.teamName,
                     bowlingTeamName = if (battingTeam.teamId == match.teamA.teamId) match.teamB.teamName else match.teamA.teamName,
-                    inningsNumber = inningsNumber,
-                    pendingDialog = ScoringDialogState.SelectOpeners(
-                        availableBatters = battingTeam.squad.map { pId ->
-                            PlayerSelectionUiModel(pId, pId)
-                        },
-                        inningsNumber = inningsNumber
-                    ),
-                    isKeypadEnabled = false
+                    pendingDialog = ScoringDialogState.SelectOpeners(available, inningsNumber),
+                    isKeypadEnabled = false,
+                    canUndo = false
                 )
             }
             return
         }
 
-        val previousInnings = match.inningsList.firstOrNull { it.inningsNumber == inningsNumber - 1 }
-        val derivedRes = ScoringEngine.deriveInningsState(activeEvents, match.rules, battingTeam, previousInnings)
-        if (derivedRes is ScoringResult.Failure) {
-            _uiState.update { it.copy(isLoading = false, errorMessage = "Replay failed: ${derivedRes.error}") }
+        val prevInnings = match.inningsList.firstOrNull { it.inningsNumber == 1 }
+        val replayRes = ScoringEngine.deriveInningsState(activeEvents, match.rules, battingTeam, prevInnings)
+        if (replayRes is ScoringResult.Failure) {
+            _uiState.update { it.copy(isLoading = false, errorMessage = "Corrupted innings state: ${replayRes.error}") }
             return
         }
 
-        val inningsState = (derivedRes as ScoringResult.Success).value
+        val inningsState = (replayRes as ScoringResult.Success).value
         currentInningsState = inningsState
 
-        // Update match state in repository
         val updatedInningsList = match.inningsList.filterNot { it.inningsNumber == inningsNumber } + inningsState
         val derivedMatchRes = ScoringEngine.deriveMatchResult(match.copy(inningsList = updatedInningsList))
-        val updatedMatch = match.copy(inningsList = updatedInningsList, matchResult = derivedMatchRes)
+        val updatedMatch = match.copy(
+            inningsList = updatedInningsList,
+            matchResult = derivedMatchRes ?: match.matchResult
+        )
         currentMatchState = updatedMatch
-        matchScoringRepository.saveMatchState(updatedMatch)
 
-        syncUiState(updatedMatch, inningsState)
-    }
-
-    private fun syncUiState(match: MatchState, innings: InningsState) {
-        val battingTeam = if (innings.battingTeamId == match.teamA.teamId) match.teamA else match.teamB
-        val bowlingTeam = if (innings.bowlingTeamId == match.teamA.teamId) match.teamA else match.teamB
-
-        val strikerCard = innings.batterScorecards[innings.currentStrikerId]
-        val nonStrikerCard = innings.batterScorecards[innings.currentNonStrikerId]
-        val bowlerFig = innings.currentBowlerId?.let { innings.bowlerFigures[it] }
-
-        val strikerUi = strikerCard?.let {
-            val sr = if (it.ballsFaced > 0) ((it.runsScored.toDouble() / it.ballsFaced) * 100).formatDecimal(1) else "0.0"
-            BatterDisplayUiModel(it.playerId, it.playerId, it.runsScored, it.ballsFaced, it.fours, it.sixes, sr, isStriker = true)
-        }
-        val nonStrikerUi = nonStrikerCard?.let {
-            val sr = if (it.ballsFaced > 0) ((it.runsScored.toDouble() / it.ballsFaced) * 100).formatDecimal(1) else "0.0"
-            BatterDisplayUiModel(it.playerId, it.playerId, it.runsScored, it.ballsFaced, it.fours, it.sixes, sr, isStriker = false)
-        }
-        val bowlerUi = bowlerFig?.let {
-            val econ = if (it.legalDeliveriesBowled > 0) {
-                ((it.runsConceded.toDouble() / it.legalDeliveriesBowled) * match.rules.ballsPerOver).formatDecimal(2)
-            } else "0.00"
-            BowlerDisplayUiModel(it.playerId, it.playerId, it.oversBowledString, it.maidens, it.runsConceded, it.wicketsTaken, econ)
+        if (derivedMatchRes != null) {
+            matchScoringRepository.updateMatchResult(match.matchId, derivedMatchRes)
         }
 
-        val totalBallsBowled = (innings.overState.overNumber - 1) * match.rules.ballsPerOver + innings.overState.legalBallCount
-        val crr = if (totalBallsBowled > 0) {
-            ((innings.currentRuns.toDouble() / totalBallsBowled) * match.rules.ballsPerOver).formatDecimal(2)
-        } else "0.00"
-
-        val rrr = innings.targetRuns?.let { target ->
-            val remainingRuns = target - innings.currentRuns
-            val remainingBalls = (match.rules.maxOvers * match.rules.ballsPerOver) - totalBallsBowled
-            if (remainingBalls > 0 && remainingRuns > 0) {
-                ((remainingRuns.toDouble() / remainingBalls) * match.rules.ballsPerOver).formatDecimal(2)
-            } else "0.00"
-        }
-
-        // Over summary strip
-        val ballsList = innings.overState.deliveries.mapIndexed { index, outcome ->
-            val label = when (outcome) {
-                is DeliveryOutcome.Dot -> "0"
-                is DeliveryOutcome.Runs -> outcome.runs.toString()
-                is DeliveryOutcome.Wide -> "Wd"
-                is DeliveryOutcome.NoBall -> "Nb"
-                is DeliveryOutcome.Bye -> "${outcome.runs}b"
-                is DeliveryOutcome.LegBye -> "${outcome.runs}lb"
-                is DeliveryOutcome.Wicket -> "W"
-                is DeliveryOutcome.Penalty -> "Pen"
-            }
-            BallSummaryUiModel(
-                ballIndex = index + 1,
-                displayLabel = label,
-                isWicket = outcome is DeliveryOutcome.Wicket,
-                isExtra = !outcome.isLegal,
-                isBoundary = outcome is DeliveryOutcome.Runs && (outcome.runs == match.rules.fourBoundaryRuns || outcome.runs == match.rules.sixBoundaryRuns)
-            )
-        }
-
-        // Evaluate pending dialog state
-        var dialog: ScoringDialogState = ScoringDialogState.None
-        val canUndo = activeEvents.size > 1 // InningsStarted cannot be undone, but any bowler/ball/wicket can
-
-        if (!innings.isInningsComplete) {
-            when (val action = innings.pendingAction) {
-                is PendingAction.BowlerSelectionRequired -> {
-                    val maxLimit = match.rules.maxOversPerBowler
-                    val available = bowlingTeam.squad.map { pId ->
-                        val fig = innings.bowlerFigures[pId]
-                        val oversBowled = (fig?.legalDeliveriesBowled ?: 0) / match.rules.ballsPerOver
-                        val maxReached = maxLimit != null && oversBowled >= maxLimit
-                        val isConsecutive = pId == innings.previousBowlerId
-                        val enabled = !maxReached && !isConsecutive
-                        val subtitle = when {
-                            maxReached -> "Max overs reached"
-                            isConsecutive -> "Just bowled previous over"
-                            else -> null
-                        }
-                        PlayerSelectionUiModel(pId, pId, isEnabled = enabled, subtitle = subtitle)
-                    }
-                    dialog = ScoringDialogState.SelectBowler(
-                        availableBowlers = available,
-                        previousBowlerId = innings.previousBowlerId,
-                        canUndoLastBall = canUndo
-                    )
-                }
-                is PendingAction.NewBatterRequired -> {
-                    val available = battingTeam.squad
-                        .filter { it !in innings.batterScorecards.keys }
-                        .map { PlayerSelectionUiModel(it, it) }
-
-                    // Adjustment 3: derive vacant crease label from whichever active batter slot is empty
-                    val targetEndLabel = if (innings.currentStrikerId.isEmpty()) {
-                        "Striker End"
-                    } else {
-                        "Non-Striker End"
-                    }
-
-                    dialog = ScoringDialogState.SelectNewBatter(
-                        availableBatters = available,
-                        targetEnd = action.vacantEnd,
-                        targetEndLabel = targetEndLabel,
-                        canUndoLastBall = canUndo
-                    )
-                }
-                PendingAction.None -> Unit
-            }
-        }
-
-        val completionUi = if (innings.isInningsComplete) {
-            val res = match.matchResult
-            val desc = when (res) {
-                is MatchResult.WinByRuns -> "${res.winningTeamId} won by ${res.runMargin} runs"
-                is MatchResult.WinByWickets -> "${res.winningTeamId} won by ${res.wicketsMargin} wickets"
-                MatchResult.Tie -> "Match Tied"
-                null -> if (innings.inningsNumber == 1) "1st Innings Complete" else "Innings Complete"
-            }
-            MatchCompletionUiModel(
-                title = if (res != null) "MATCH FINISHED" else "INNINGS COMPLETE",
-                resultDescription = desc,
-                totalRunsTeamA = match.inningsList.firstOrNull { it.inningsNumber == 1 }?.currentRuns ?: innings.currentRuns,
-                totalRunsTeamB = match.inningsList.firstOrNull { it.inningsNumber == 2 }?.currentRuns
-            )
-        } else null
-
-        _uiState.update {
-            it.copy(
-                isLoading = false,
-                matchId = match.matchId,
-                battingTeamName = battingTeam.teamName,
-                bowlingTeamName = bowlingTeam.teamName,
-                inningsNumber = innings.inningsNumber,
-                totalRuns = innings.currentRuns,
-                wicketsFallen = innings.wicketsFallen,
-                oversFormatted = "${innings.overState.overNumber - 1}.${innings.overState.legalBallCount}",
-                targetRuns = innings.targetRuns,
-                runRate = crr,
-                requiredRunRate = rrr,
-                striker = strikerUi,
-                nonStriker = nonStrikerUi,
-                currentBowler = bowlerUi,
-                currentOverBalls = ballsList,
-                isFreeHitActive = innings.isFreeHitActive,
-                pendingDialog = dialog,
-                isKeypadEnabled = dialog is ScoringDialogState.None && !innings.isInningsComplete,
-                canUndo = canUndo,
-                completionSummary = completionUi
-            )
-        }
+        val canUndo = ScoringEngine.computeEventsToVoidForUndo(activeEvents).isNotEmpty()
+        val mappedState = ScoringUiStateMapper.mapToUiState(updatedMatch, inningsState, canUndo)
+        _uiState.value = mappedState
     }
 
     private suspend fun submitOpeners(strikerId: String, nonStrikerId: String) {
@@ -358,22 +221,11 @@ class ScoringViewModel(
     private suspend fun recordDelivery(outcome: DeliveryOutcome, runsRan: Int = 0) {
         val match = currentMatchState ?: return
         val innings = currentInningsState ?: return
-        val battingTeam = if (innings.battingTeamId == match.teamA.teamId) match.teamA else match.teamB
-
-        val draft = MatchEventDraft.Delivery(outcome = outcome, runsRan = runsRan)
-        val candidate = draft.toEvent("cand", 999L, 0L)
-        val validation = ScoringEngine.applyEvent(innings, candidate, match.rules, battingTeam)
-        if (validation is ScoringResult.Failure) {
-            _uiState.update { it.copy(errorMessage = "Invalid delivery: ${validation.error}") }
+        val res = ScoringDeliveryHandler.recordDelivery(match, innings, eventStore, outcome, runsRan)
+        if (res is ScoringResult.Failure) {
+            _uiState.update { it.copy(errorMessage = "Failed to record ball: ${res.error}") }
             return
         }
-
-        val appendRes = eventStore.appendEvent(match.matchId, innings.inningsNumber, draft)
-        if (appendRes is ScoringResult.Failure) {
-            _uiState.update { it.copy(errorMessage = "Failed to record ball: ${appendRes.error}") }
-            return
-        }
-
         refreshInnings(match, innings.inningsNumber)
     }
 
@@ -411,33 +263,13 @@ class ScoringViewModel(
     ) {
         val match = currentMatchState ?: return
         val innings = currentInningsState ?: return
-        val battingTeam = if (innings.battingTeamId == match.teamA.teamId) match.teamA else match.teamB
-
-        val dismissal = DismissalDetails(
-            dismissedBatterId = dismissedBatterId,
-            type = type,
-            assistedById = assistedById,
-            dismissedAtEnd = dismissedAtEnd
+        val res = ScoringDeliveryHandler.submitDismissal(
+            match, innings, eventStore, type, dismissedBatterId, dismissedAtEnd, runsRan, assistedById
         )
-        val draft = MatchEventDraft.Delivery(
-            outcome = DeliveryOutcome.Wicket(type),
-            runsRan = runsRan,
-            dismissal = dismissal
-        )
-
-        val candidate = draft.toEvent("cand", 999L, 0L)
-        val validation = ScoringEngine.applyEvent(innings, candidate, match.rules, battingTeam)
-        if (validation is ScoringResult.Failure) {
-            _uiState.update { it.copy(errorMessage = "Invalid dismissal: ${validation.error}") }
+        if (res is ScoringResult.Failure) {
+            _uiState.update { it.copy(errorMessage = "Failed to record wicket: ${res.error}") }
             return
         }
-
-        val appendRes = eventStore.appendEvent(match.matchId, innings.inningsNumber, draft)
-        if (appendRes is ScoringResult.Failure) {
-            _uiState.update { it.copy(errorMessage = "Failed to record wicket: ${appendRes.error}") }
-            return
-        }
-
         refreshInnings(match, innings.inningsNumber)
     }
 
@@ -463,18 +295,5 @@ class ScoringViewModel(
         }
 
         refreshInnings(match, innings.inningsNumber)
-    }
-
-    private fun Double.formatDecimal(decimals: Int): String {
-        val multiplier = when (decimals) {
-            1 -> 10.0
-            2 -> 100.0
-            else -> 1.0
-        }
-        val rounded = kotlin.math.round(this * multiplier) / multiplier
-        val intPart = rounded.toLong()
-        val fracPart = kotlin.math.round((rounded - intPart) * multiplier).toLong()
-        val fracStr = fracPart.toString().padStart(decimals, '0')
-        return "$intPart.$fracStr"
     }
 }

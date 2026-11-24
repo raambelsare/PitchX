@@ -51,7 +51,13 @@ INSERT OR REPLACE INTO innings_record(
 -- Event Store queries
 selectActiveEventsForInnings:
 SELECT * FROM match_event_record
-WHERE match_id = ? AND innings_number = ? AND is_voided = 0 AND event_type != 'EventVoided'
+WHERE match_id = ? AND innings_number = ?
+  AND id NOT IN (
+    SELECT CAST(json_extract(event_payload_json, '$.targetEventId') AS TEXT)
+    FROM match_event_record
+    WHERE match_id = ? AND innings_number = ? AND event_type = 'EventVoided'
+  )
+  AND event_type != 'EventVoided'
 ORDER BY sequence_number ASC;
 
 selectAllEventsForInnings:
@@ -68,10 +74,5 @@ INSERT INTO match_event_record(
     id, match_id, innings_number, sequence_number, timestamp_epoch_ms,
     event_type, event_payload_json, is_voided, voided_by_event_id
 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
-
-markEventVoided:
-UPDATE match_event_record
-SET is_voided = 1, voided_by_event_id = ?
-WHERE id = ?;
 
 

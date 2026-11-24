@@ -10,6 +10,8 @@ import com.pitchx.shared.domain.util.IdGenerator
 import com.pitchx.shared.domain.util.TimeProvider
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.test.*
 import org.junit.Assert.*
 import org.junit.Before
@@ -43,7 +45,15 @@ class ScoringViewModelTest {
         override val unconfined: CoroutineDispatcher get() = Dispatchers.Unconfined
     }
 
-    private val testRules = MatchRules.STANDARD_LEATHER_BALL
+    private val testRules = MatchRules(
+        maxOvers = 20,
+        ballsPerOver = 6,
+        playersPerSide = 11,
+        allOutWickets = 10,
+        maxOversPerBowler = 4,
+        fourBoundaryRuns = 4,
+        sixBoundaryRuns = 6
+    )
     private val testTeamA = TeamRoster(
         teamId = "team_ind",
         teamName = "India",
@@ -68,13 +78,18 @@ class ScoringViewModelTest {
         matchRepository = MatchScoringRepositoryImpl(database, testDispatchers)
     }
 
-    private fun createViewModel(scope: kotlinx.coroutines.CoroutineScope): ScoringViewModel {
+    private fun createViewModel(
+        scope: kotlinx.coroutines.CoroutineScope,
+        rules: MatchRules = testRules,
+        inningsList: List<InningsState> = emptyList()
+    ): ScoringViewModel {
         val matchState = MatchState(
             matchId = "match_t20_1",
-            rules = testRules,
+            rules = rules,
             teamA = testTeamA,
             teamB = testTeamB,
-            tossResult = testToss
+            tossResult = testToss,
+            inningsList = inningsList
         )
         kotlinx.coroutines.runBlocking {
             matchRepository.saveMatchState(matchState)
@@ -135,7 +150,7 @@ class ScoringViewModelTest {
         state = vm.uiState.value
         assertEquals(1, state.totalRuns)
         assertEquals("0.1", state.oversFormatted)
-        assertEquals("player_ind_2", state.striker?.playerId) // Striker swapped
+        assertEquals("player_ind_2", state.striker?.playerId)
         assertEquals("player_ind_1", state.nonStriker?.playerId)
         assertEquals(1, state.currentOverBalls.size)
         assertEquals("1", state.currentOverBalls.first().displayLabel)
@@ -160,7 +175,6 @@ class ScoringViewModelTest {
         vm.processIntent(ScoringIntent.SubmitBowlerSelection("player_aus_1"))
         testScheduler.advanceUntilIdle()
 
-        // Score a six
         vm.processIntent(ScoringIntent.RecordRuns(6))
         testScheduler.advanceUntilIdle()
 
@@ -169,7 +183,6 @@ class ScoringViewModelTest {
         assertEquals("0.1", state.oversFormatted)
         assertTrue(state.canUndo)
 
-        // Undo
         vm.processIntent(ScoringIntent.UndoLastAction)
         testScheduler.advanceUntilIdle()
 
@@ -177,6 +190,190 @@ class ScoringViewModelTest {
         assertEquals(0, state.totalRuns)
         assertEquals("0.0", state.oversFormatted)
         assertEquals(0, state.currentOverBalls.size)
+    }
+
+    @Test
+    fun overCompletionLeadsToBowlerDialogWithPreviousBowlerDisabled() = runTest {
+        val vm = createViewModel(this)
+        vm.processIntent(ScoringIntent.LoadMatch("match_t20_1"))
+        testScheduler.advanceUntilIdle()
+        vm.processIntent(ScoringIntent.SubmitOpeners("player_ind_1", "player_ind_2"))
+        testScheduler.advanceUntilIdle()
+        vm.processIntent(ScoringIntent.SubmitBowlerSelection("player_aus_1"))
+        testScheduler.advanceUntilIdle()
+
+        // Bowl 6 dots to complete over 1
+        repeat(6) {
+            vm.processIntent(ScoringIntent.RecordRuns(0))
+            testScheduler.advanceUntilIdle()
+        }
+
+        val state = vm.uiState.value
+        assertEquals("1.0", state.oversFormatted)
+        assertTrue(state.pendingDialog is ScoringDialogState.SelectBowler)
+        val bowlerDialog = state.pendingDialog as ScoringDialogState.SelectBowler
+        val prevBowlerOption = bowlerDialog.availableBowlers.first { it.playerId == "player_aus_1" }
+        assertFalse("Previous bowler must be disabled for next over", prevBowlerOption.isEnabled)
+        assertEquals("Cannot bowl consecutive overs", prevBowlerOption.subtitle)
+
+        val otherBowlerOption = bowlerDialog.availableBowlers.first { it.playerId == "player_aus_2" }
+        assertTrue(otherBowlerOption.isEnabled)
+    }
+
+    @Test
+    fun completedChaseShowsCorrectResultTextWithTeamNamesAndBallsRemaining() = runTest {
+        // Target: 10 runs in 5 overs (30 balls)
+        val shortRules = MatchRules(maxOvers = 5, ballsPerOver = 6, playersPerSide = 11, allOutWickets = 10)
+        val inn1State = InningsState(
+            inningsNumber = 1,
+            battingTeamId = testTeamA.teamId,
+            bowlingTeamId = testTeamB.teamId,
+            currentStrikerId = "player_ind_1",
+            currentNonStrikerId = "player_ind_2",
+            overState = OverState(overNumber = 5, rules = shortRules),
+            currentRuns = 9,
+            isInningsComplete = true,
+            completionReason = InningsEndReason.MAX_OVERS_REACHED
+        )
+        val vm = createViewModel(this, rules = shortRules, inningsList = listOf(inn1State))
+        vm.processIntent(ScoringIntent.LoadMatch("match_t20_1"))
+        testScheduler.advanceUntilIdle()
+
+        // Start 2nd innings (Australia chases 10)
+        vm.processIntent(ScoringIntent.StartSecondInnings)
+        testScheduler.advanceUntilIdle()
+
+        vm.processIntent(ScoringIntent.SubmitOpeners("player_aus_1", "player_aus_2"))
+        testScheduler.advanceUntilIdle()
+        vm.processIntent(ScoringIntent.SubmitBowlerSelection("player_ind_1"))
+        testScheduler.advanceUntilIdle()
+
+        // Ball 1: six (score = 6)
+        vm.processIntent(ScoringIntent.RecordRuns(6))
+        testScheduler.advanceUntilIdle()
+
+        // Ball 2: four (score = 10, chase completed! balls bowled = 2, balls remaining = 30 - 2 = 28)
+        vm.processIntent(ScoringIntent.RecordRuns(4))
+        testScheduler.advanceUntilIdle()
+
+        val state = vm.uiState.value
+        val summary = state.completionSummary
+        assertNotNull(summary)
+        assertEquals("MATCH FINISHED", summary?.title)
+        assertEquals("Australia won by 10 wickets (28 balls remaining)", summary?.resultDescription)
+    }
+
+    @Test
+    fun secondInningsFlowTransitionsCorrectly() = runTest {
+        // Innings 1 completes on max overs (1 over match)
+        val oneOverRules = MatchRules(maxOvers = 1, ballsPerOver = 6, playersPerSide = 11, allOutWickets = 10)
+        val vm = createViewModel(this, rules = oneOverRules)
+        vm.processIntent(ScoringIntent.LoadMatch("match_t20_1"))
+        testScheduler.advanceUntilIdle()
+        vm.processIntent(ScoringIntent.SubmitOpeners("player_ind_1", "player_ind_2"))
+        testScheduler.advanceUntilIdle()
+        vm.processIntent(ScoringIntent.SubmitBowlerSelection("player_aus_1"))
+        testScheduler.advanceUntilIdle()
+
+        repeat(6) {
+            vm.processIntent(ScoringIntent.RecordRuns(1))
+            testScheduler.advanceUntilIdle()
+        }
+
+        var state = vm.uiState.value
+        assertEquals(6, state.totalRuns)
+        assertEquals("1.0", state.oversFormatted)
+        assertEquals("1st Innings Complete", state.completionSummary?.resultDescription)
+
+        // Trigger start 2nd innings
+        vm.processIntent(ScoringIntent.StartSecondInnings)
+        testScheduler.advanceUntilIdle()
+
+        state = vm.uiState.value
+        assertEquals(2, state.inningsNumber)
+        assertEquals("Australia", state.battingTeamName)
+        assertEquals("India", state.bowlingTeamName)
+        assertTrue(state.pendingDialog is ScoringDialogState.SelectOpeners)
+    }
+
+    @Test
+    fun undoFromInsideSelectBowlerAndSelectNewBatterDialogs() = runTest {
+        val vm = createViewModel(this)
+        vm.processIntent(ScoringIntent.LoadMatch("match_t20_1"))
+        testScheduler.advanceUntilIdle()
+        vm.processIntent(ScoringIntent.SubmitOpeners("player_ind_1", "player_ind_2"))
+        testScheduler.advanceUntilIdle()
+        vm.processIntent(ScoringIntent.SubmitBowlerSelection("player_aus_1"))
+        testScheduler.advanceUntilIdle()
+
+        // 1. Wicket leads to SelectNewBatter dialog
+        vm.processIntent(
+            ScoringIntent.SubmitDismissal(
+                type = WicketType.BOWLED,
+                dismissedBatterId = "player_ind_1",
+                dismissedAtEnd = PitchEnd.STRIKER_END,
+                runsRan = 0
+            )
+        )
+        testScheduler.advanceUntilIdle()
+
+        var state = vm.uiState.value
+        assertTrue(state.pendingDialog is ScoringDialogState.SelectNewBatter)
+
+        // Undo directly from inside SelectNewBatter dialog
+        vm.processIntent(ScoringIntent.UndoLastAction)
+        testScheduler.advanceUntilIdle()
+
+        state = vm.uiState.value
+        assertEquals(0, state.wicketsFallen)
+        assertTrue(state.pendingDialog is ScoringDialogState.None)
+        assertTrue(state.isKeypadEnabled)
+
+        // 2. Bowl 6 balls to reach SelectBowler dialog
+        repeat(6) {
+            vm.processIntent(ScoringIntent.RecordRuns(1))
+            testScheduler.advanceUntilIdle()
+        }
+
+        state = vm.uiState.value
+        assertTrue(state.pendingDialog is ScoringDialogState.SelectBowler)
+
+        // Undo directly from inside SelectBowler dialog
+        vm.processIntent(ScoringIntent.UndoLastAction)
+        testScheduler.advanceUntilIdle()
+
+        state = vm.uiState.value
+        assertEquals("0.5", state.oversFormatted)
+        assertEquals(5, state.totalRuns)
+        assertTrue(state.pendingDialog is ScoringDialogState.None)
+        assertTrue(state.isKeypadEnabled)
+    }
+
+    @Test
+    fun twoRapidTapsProduceTwoSequentialEventsViaMutex() = runTest {
+        val vm = createViewModel(this)
+        vm.processIntent(ScoringIntent.LoadMatch("match_t20_1"))
+        testScheduler.advanceUntilIdle()
+        vm.processIntent(ScoringIntent.SubmitOpeners("player_ind_1", "player_ind_2"))
+        testScheduler.advanceUntilIdle()
+        vm.processIntent(ScoringIntent.SubmitBowlerSelection("player_aus_1"))
+        testScheduler.advanceUntilIdle()
+
+        // Dispatch 2 concurrent rapid taps simultaneously
+        val deferred1 = async { vm.processIntent(ScoringIntent.RecordRuns(2)) }
+        val deferred2 = async { vm.processIntent(ScoringIntent.RecordRuns(1)) }
+        awaitAll(deferred1, deferred2)
+        testScheduler.advanceUntilIdle()
+
+        val state = vm.uiState.value
+        assertEquals(3, state.totalRuns)
+        assertEquals("0.2", state.oversFormatted)
+        assertEquals(2, state.currentOverBalls.size)
+
+        val activeEvents = (eventStore.getActiveEvents("match_t20_1", 1) as ScoringResult.Success).value
+        // InningsStarted (1) + BowlerSelected (2) + Delivery 1 (3) + Delivery 2 (4)
+        assertEquals(4, activeEvents.size)
+        assertEquals(listOf(1L, 2L, 3L, 4L), activeEvents.map { it.sequenceNumber })
     }
 
     @Test
@@ -189,7 +386,6 @@ class ScoringViewModelTest {
         vm.processIntent(ScoringIntent.SubmitBowlerSelection("player_aus_1"))
         testScheduler.advanceUntilIdle()
 
-        // Ball 1: Wicket (Bowled)
         vm.processIntent(
             ScoringIntent.SubmitDismissal(
                 type = WicketType.BOWLED,

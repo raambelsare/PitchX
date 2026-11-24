@@ -1,6 +1,7 @@
 package com.pitchx.android
 
 import android.app.Application
+import com.pitchx.android.di.androidAppModule
 import com.pitchx.shared.core.di.coreModule
 import com.pitchx.shared.data.di.androidDataModule
 import com.pitchx.shared.data.di.dataModule
@@ -19,9 +20,9 @@ class PitchXApplication : Application() {
             modules(
                 coreModule,
                 dataModule,
-                androidDataModule(this@PitchXApplication)
+                androidDataModule(this@PitchXApplication),
+                androidAppModule
             )
         }
     }
 }
-

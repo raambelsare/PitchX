@@ -1,7 +1,6 @@
 package com.pitchx.android.scoring
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -11,7 +10,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pitchx.shared.domain.model.scoring.WicketType
@@ -45,16 +43,9 @@ fun ScoringScreen(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
-                // 1. Top Scoreboard Header
                 ScoreboardHeader(uiState, onIntent)
-
-                // 2. Batters & Bowler Summary Cards
                 BattersAndBowlerSection(uiState)
-
-                // 3. Current Over Strip
                 CurrentOverStrip(uiState)
-
-                // 4. Bottom Scoring Keypad
                 ScoringKeypad(
                     isEnabled = uiState.isKeypadEnabled,
                     canUndo = uiState.canUndo,
@@ -63,13 +54,11 @@ fun ScoringScreen(
             }
         }
 
-        // Dialog Host (Openers, Bowler, New Batter, Wickets)
         ScoringDialogHost(
             dialogState = uiState.pendingDialog,
             onIntent = onIntent
         )
 
-        // Error Snackbar / Dialog
         if (uiState.errorMessage != null) {
             Snackbar(
                 modifier = Modifier
@@ -85,204 +74,6 @@ fun ScoringScreen(
             ) {
                 Text(uiState.errorMessage, fontWeight = FontWeight.SemiBold)
             }
-        }
-    }
-}
-
-@Composable
-fun ScoreboardHeader(
-    uiState: ScoringUiState,
-    onIntent: (ScoringIntent) -> Unit
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = PitchXCardBg),
-        shape = RoundedCornerShape(16.dp)
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "${uiState.battingTeamName.uppercase()} (Inn ${uiState.inningsNumber})",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.LightGray
-                )
-                if (uiState.isFreeHitActive) {
-                    Surface(
-                        color = Color(0x3300E676),
-                        shape = RoundedCornerShape(12.dp),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, PitchXNeonGreen)
-                    ) {
-                        Text(
-                            text = "FREE HIT",
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                            color = PitchXNeonGreen,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Bottom
-            ) {
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text(
-                        text = "${uiState.totalRuns}/${uiState.wicketsFallen}",
-                        fontSize = 38.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = Color.White
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Text(
-                        text = "(${uiState.oversFormatted} ov)",
-                        fontSize = 18.sp,
-                        color = Color.Gray,
-                        modifier = Modifier.padding(bottom = 6.dp)
-                    )
-                }
-
-                Column(horizontalAlignment = Alignment.End) {
-                    Text("CRR: ${uiState.runRate}", fontSize = 13.sp, color = Color.White)
-                    if (uiState.targetRuns != null) {
-                        Text(
-                            text = "Target: ${uiState.targetRuns} (Req: ${uiState.requiredRunRate ?: "-"})",
-                            fontSize = 13.sp,
-                            color = PitchXNeonGreen,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                }
-            }
-
-            // Completion Banner if innings/match is complete
-            if (uiState.completionSummary != null) {
-                Spacer(modifier = Modifier.height(12.dp))
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF1F2B22))
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(12.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = uiState.completionSummary.title,
-                            color = PitchXNeonGreen,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 14.sp
-                        )
-                        Text(
-                            text = uiState.completionSummary.resultDescription,
-                            color = Color.White,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 16.sp
-                        )
-                        if (uiState.inningsNumber == 1) {
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Button(
-                                onClick = { onIntent(ScoringIntent.StartSecondInnings) },
-                                colors = ButtonDefaults.buttonColors(containerColor = PitchXNeonGreen)
-                            ) {
-                                Text("Start 2nd Innings", color = Color.Black, fontWeight = FontWeight.Bold)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun BattersAndBowlerSection(uiState: ScoringUiState) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = PitchXCardBg),
-        shape = RoundedCornerShape(16.dp)
-    ) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            // Header Row
-            Row(modifier = Modifier.fillMaxWidth()) {
-                Text("BATTER", color = Color.Gray, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(2.5f))
-                Text("R", color = Color.Gray, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), textAlign = TextAlign.End)
-                Text("B", color = Color.Gray, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), textAlign = TextAlign.End)
-                Text("4s", color = Color.Gray, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), textAlign = TextAlign.End)
-                Text("6s", color = Color.Gray, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), textAlign = TextAlign.End)
-                Text("SR", color = Color.Gray, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.5f), textAlign = TextAlign.End)
-            }
-            Spacer(modifier = Modifier.height(6.dp))
-
-            // Striker
-            uiState.striker?.let { striker ->
-                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = "* ${striker.name}",
-                        color = PitchXNeonGreen,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.weight(2.5f)
-                    )
-                    Text(striker.runs.toString(), color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), textAlign = TextAlign.End)
-                    Text(striker.balls.toString(), color = Color.LightGray, modifier = Modifier.weight(1f), textAlign = TextAlign.End)
-                    Text(striker.fours.toString(), color = Color.LightGray, modifier = Modifier.weight(1f), textAlign = TextAlign.End)
-                    Text(striker.sixes.toString(), color = Color.LightGray, modifier = Modifier.weight(1f), textAlign = TextAlign.End)
-                    Text(striker.strikeRate, color = Color.LightGray, modifier = Modifier.weight(1.5f), textAlign = TextAlign.End)
-                }
-            }
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            // Non-Striker
-            uiState.nonStriker?.let { nonStriker ->
-                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = "  ${nonStriker.name}",
-                        color = Color.White,
-                        fontSize = 13.sp,
-                        modifier = Modifier.weight(2.5f)
-                    )
-                    Text(nonStriker.runs.toString(), color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), textAlign = TextAlign.End)
-                    Text(nonStriker.balls.toString(), color = Color.LightGray, modifier = Modifier.weight(1f), textAlign = TextAlign.End)
-                    Text(nonStriker.fours.toString(), color = Color.LightGray, modifier = Modifier.weight(1f), textAlign = TextAlign.End)
-                    Text(nonStriker.sixes.toString(), color = Color.LightGray, modifier = Modifier.weight(1f), textAlign = TextAlign.End)
-                    Text(nonStriker.strikeRate, color = Color.LightGray, modifier = Modifier.weight(1.5f), textAlign = TextAlign.End)
-                }
-            }
-
-            Divider(color = Color(0xFF2C3240), modifier = Modifier.padding(vertical = 10.dp))
-
-            // Bowler
-            Row(modifier = Modifier.fillMaxWidth()) {
-                Text("BOWLER", color = Color.Gray, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(2.5f))
-                Text("O", color = Color.Gray, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), textAlign = TextAlign.End)
-                Text("M", color = Color.Gray, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), textAlign = TextAlign.End)
-                Text("R", color = Color.Gray, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), textAlign = TextAlign.End)
-                Text("W", color = Color.Gray, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), textAlign = TextAlign.End)
-                Text("ECON", color = Color.Gray, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.5f), textAlign = TextAlign.End)
-            }
-            Spacer(modifier = Modifier.height(4.dp))
-            uiState.currentBowler?.let { bowler ->
-                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(bowler.name, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(2.5f))
-                    Text(bowler.overs, color = Color.LightGray, modifier = Modifier.weight(1f), textAlign = TextAlign.End)
-                    Text(bowler.maidens.toString(), color = Color.LightGray, modifier = Modifier.weight(1f), textAlign = TextAlign.End)
-                    Text(bowler.runsConceded.toString(), color = Color.LightGray, modifier = Modifier.weight(1f), textAlign = TextAlign.End)
-                    Text(bowler.wickets.toString(), color = PitchXNeonGreen, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), textAlign = TextAlign.End)
-                    Text(bowler.economy, color = Color.LightGray, modifier = Modifier.weight(1.5f), textAlign = TextAlign.End)
-                }
-            } ?: Text("No active bowler", color = Color.Gray, fontSize = 12.sp)
         }
     }
 }
@@ -353,7 +144,6 @@ fun ScoringKeypad(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        // Row 1: 0, 1, 2, 3
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             KeypadButton("0", modifier = Modifier.weight(1f), isEnabled = isEnabled) { onIntent(ScoringIntent.RecordRuns(0)) }
             KeypadButton("1", modifier = Modifier.weight(1f), isEnabled = isEnabled) { onIntent(ScoringIntent.RecordRuns(1)) }
@@ -361,7 +151,6 @@ fun ScoringKeypad(
             KeypadButton("3", modifier = Modifier.weight(1f), isEnabled = isEnabled) { onIntent(ScoringIntent.RecordRuns(3)) }
         }
 
-        // Row 2: 4, 6, WIDE, NO-BALL
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             KeypadButton("4", modifier = Modifier.weight(1f), isEnabled = isEnabled, textColor = PitchXNeonGreen) { onIntent(ScoringIntent.RecordRuns(4)) }
             KeypadButton("6", modifier = Modifier.weight(1f), isEnabled = isEnabled, textColor = PitchXNeonGreen) { onIntent(ScoringIntent.RecordRuns(6)) }
@@ -369,7 +158,6 @@ fun ScoringKeypad(
             KeypadButton("NO BALL", modifier = Modifier.weight(1f), isEnabled = isEnabled, textColor = Color(0xFFFFA000)) { onIntent(ScoringIntent.RecordNoBall) }
         }
 
-        // Row 3: BYE, WICKET, UNDO
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             KeypadButton("BYE/LB", modifier = Modifier.weight(1f), isEnabled = isEnabled) {
                 onIntent(ScoringIntent.PromptCustomRuns(ExtraTypePrompt.BYE))

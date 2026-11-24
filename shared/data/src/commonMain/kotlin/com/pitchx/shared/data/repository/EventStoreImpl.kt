@@ -68,19 +68,14 @@ class EventStoreImpl(
         inningsNumber: Int
     ): ScoringResult<List<MatchEvent>> = withContext(dispatchers.io) {
         try {
-            val records = queries.selectActiveEventsForInnings(matchId, inningsNumber.toLong()).executeAsList()
-            val events = mutableListOf<MatchEvent>()
-            for (rec in records) {
-                try {
-                    val dto = scoringJson.decodeFromString(MatchEventPayloadDto.serializer(), rec.event_payload_json)
-                    events.add(dto.toDomain(rec.id, rec.sequence_number, rec.timestamp_epoch_ms))
-                } catch (e: Throwable) {
-                    return@withContext ScoringResult.Failure(
-                        ScoringError.ReplayCorruption(rec.sequence_number, "Failed to parse payload for event ${rec.id}: ${e.message}")
-                    )
-                }
+            val allEventsResult = getAllEvents(matchId, inningsNumber)
+            if (allEventsResult is ScoringResult.Failure) {
+                return@withContext allEventsResult
             }
-            ScoringResult.Success(events)
+            val allEvents = (allEventsResult as ScoringResult.Success).value
+            val voidedIds = allEvents.filterIsInstance<MatchEvent.EventVoided>().map { it.targetEventId }.toSet()
+            val activeEvents = allEvents.filterNot { it.id in voidedIds || it is MatchEvent.EventVoided }
+            ScoringResult.Success(activeEvents)
         } catch (e: Throwable) {
             ScoringResult.Failure(ScoringError.StorageError(e.message ?: "Failed to read active events", e))
         }
@@ -123,10 +118,7 @@ class EventStoreImpl(
                     val voidEventId = idGenerator.generate()
                     val timestamp = timeProvider.nowEpochMs()
 
-                    // Mark target row as voided
-                    queries.markEventVoided(voided_by_event_id = voidEventId, id = targetId)
-
-                    // Insert EventVoided record
+                    // Insert EventVoided record without mutating previous row (pure append-only)
                     val voidDraft = MatchEventDraft.EventVoided(targetId)
                     val payloadDto = MatchEventPayloadDto.fromDraft(voidDraft)
                     val payloadJson = scoringJson.encodeToString(MatchEventPayloadDto.serializer(), payloadDto)
