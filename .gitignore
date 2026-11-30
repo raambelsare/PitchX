@@ -29,8 +29,9 @@ local.properties
 *.apk
 *.aab
 
-# Screenshots
+# Screenshots & Test Artifacts
 *.png
 docs/screenshots/
+build/test-artifacts/
 
 
