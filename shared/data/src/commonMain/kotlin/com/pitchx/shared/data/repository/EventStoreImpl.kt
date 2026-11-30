@@ -168,15 +168,24 @@ class EventStoreImpl(
 
         if (activeEvents.isEmpty()) {
             queries.deleteInningsByNumber(matchId, inningsNumber.toLong())
-            queries.updateMatchResultJson(null, "IN_PROGRESS", matchId)
+            if (inningsNumber == 3) {
+                val resJson = scoringJson.encodeToString(MatchResultDto.serializer(), MatchResultDto.Tie)
+                queries.updateMatchResultJson(resJson, MatchStatus.COMPLETED.name, matchId)
+            } else {
+                queries.updateMatchResultJson(null, MatchStatus.IN_PROGRESS.name, matchId)
+            }
             return
         }
 
         val startEvent = activeEvents.filterIsInstance<MatchEvent.InningsStarted>().firstOrNull() ?: return
         val battingTeam = if (startEvent.battingTeamId == teamA.teamId) teamA else teamB
-        val prevInningsRec = if (inningsNumber > 1) {
-            queries.selectInningsByNumber(matchId, 1L).executeAsOneOrNull()
-        } else null
+        val prevInningsNum = when (inningsNumber) {
+            2 -> 1L
+            4 -> 3L
+            else -> null
+        }
+        val prevInningsRec = prevInningsNum?.let { queries.selectInningsByNumber(matchId, it).executeAsOneOrNull() }
+        val prevRules = if (inningsNumber >= 3) rules.forSuperOver() else rules
         val prevInningsState = prevInningsRec?.let {
             InningsState(
                 inningsNumber = it.innings_number.toInt(),
@@ -186,7 +195,7 @@ class EventStoreImpl(
                 wicketsFallen = it.wickets_fallen.toInt(),
                 currentStrikerId = "",
                 currentNonStrikerId = "",
-                overState = OverState(overNumber = 1, rules = rules),
+                overState = OverState(overNumber = 1, rules = prevRules),
                 isInningsComplete = it.is_complete != 0L,
                 completionReason = it.completion_reason?.let { r -> InningsEndReason.valueOf(r) }
             )
@@ -209,10 +218,12 @@ class EventStoreImpl(
                 completion_reason = state.completionReason?.name
             )
 
-            if (inningsNumber == 2 && prevInningsState != null) {
+            if (inningsNumber == 3) {
+                queries.updateMatchResultJson(null, MatchStatus.IN_PROGRESS.name, matchId)
+            } else if ((inningsNumber == 2 || inningsNumber == 4) && prevInningsState != null) {
                 val res = ScoringEngine.deriveMatchResult(teamA, teamB, prevInningsState, state)
                 val resJson = res?.let { scoringJson.encodeToString(MatchResultDto.serializer(), MatchResultDto.fromDomain(it)) }
-                val statusStr = if (res != null) "COMPLETED" else "IN_PROGRESS"
+                val statusStr = if (res != null) MatchStatus.COMPLETED.name else MatchStatus.IN_PROGRESS.name
                 queries.updateMatchResultJson(resJson, statusStr, matchId)
             }
         }

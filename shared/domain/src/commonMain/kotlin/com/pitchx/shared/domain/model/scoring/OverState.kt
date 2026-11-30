@@ -6,7 +6,7 @@ data class OverState(
     val deliveries: List<DeliveryOutcome> = emptyList(),
     val isNextBallFreeHit: Boolean = false
 ) {
-    val legalBallCount: Int = deliveries.count { it.isLegal }
+    val legalBallCount: Int = deliveries.count { it.isLegalFor(rules) }
 
     val isOverComplete: Boolean = legalBallCount >= rules.ballsPerOver
 
@@ -21,8 +21,7 @@ data class OverState(
 
         val willNextBeFreeHit = when {
             rules.hasFreeHitOnNoBall && outcome is DeliveryOutcome.NoBall -> true
-            // If currently on a free hit and ball is illegal (wide or another no-ball), free hit remains
-            isNextBallFreeHit && !outcome.isLegal -> true
+            isNextBallFreeHit && !outcome.isLegalFor(rules) -> true
             else -> false
         }
 
@@ -31,4 +30,10 @@ data class OverState(
             isNextBallFreeHit = willNextBeFreeHit
         )
     }
+}
+
+fun DeliveryOutcome.isLegalFor(rules: MatchRules): Boolean = when (this) {
+    is DeliveryOutcome.Wide -> !rules.rebowlWide
+    is DeliveryOutcome.NoBall -> !rules.rebowlNoBall
+    else -> isLegal
 }

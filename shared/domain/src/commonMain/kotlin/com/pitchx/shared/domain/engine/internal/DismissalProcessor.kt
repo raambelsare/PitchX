@@ -176,8 +176,14 @@ internal object DismissalProcessor {
         val updatedPartnership = state.currentPartnership.copy(runs = partnerRuns, balls = partnerBalls)
         val updatedCompletedPartnerships = state.completedPartnerships + updatedPartnership
 
+        val survivorId = if (dismissal.dismissedBatterId == currentStriker) currentNonStriker else currentStriker
+        val unavailableIds = updatedCards.filterValues { !it.isNotOut || !it.isRetired }.keys +
+            setOf(currentStriker, currentNonStriker).filter { it.isNotEmpty() }
+        val eligibleRemaining = roster.squad.filter { it !in unavailableIds }
+        val effectiveAllOutWickets = if (rules.allowLastManStanding) rules.playersPerSide else rules.allOutWickets
+
         // Check All-Out
-        if (newWickets >= rules.allOutWickets) {
+        if (newWickets >= effectiveAllOutWickets || (survivorId.isEmpty() && eligibleRemaining.isEmpty())) {
             return DismissalOutcomeResult(
                 newWickets = newWickets,
                 updatedCards = updatedCards,
@@ -192,10 +198,22 @@ internal object DismissalProcessor {
             )
         }
 
-        // Check if any eligible batter remains
-        val battedOrBanned = updatedCards.keys
-        val eligibleRemaining = roster.squad.filter { it !in battedOrBanned }
+        // Check if any eligible batter remains (or LMS continues with 1 batter)
         if (eligibleRemaining.isEmpty()) {
+            if (rules.allowLastManStanding && survivorId.isNotEmpty()) {
+                return DismissalOutcomeResult(
+                    newWickets = newWickets,
+                    updatedCards = updatedCards,
+                    updatedBowler = updatedBowler,
+                    updatedFow = updatedFow,
+                    updatedCompletedPartnerships = updatedCompletedPartnerships,
+                    currentStriker = survivorId,
+                    currentNonStriker = "",
+                    pendingAction = if (updatedOver.isOverComplete) PendingAction.BowlerSelectionRequired else PendingAction.None,
+                    isInningsComplete = false,
+                    completionReason = null
+                )
+            }
             return DismissalOutcomeResult(
                 newWickets = newWickets,
                 updatedCards = updatedCards,

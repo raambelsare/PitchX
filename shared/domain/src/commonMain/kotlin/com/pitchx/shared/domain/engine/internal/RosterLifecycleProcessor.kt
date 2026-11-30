@@ -70,7 +70,8 @@ internal object RosterLifecycleProcessor {
             return ScoringResult.Failure(ScoringError.BatterAlreadyBatting(event.batterId))
         }
 
-        val updatedCards = state.batterScorecards + (event.batterId to BatterScorecard(playerId = event.batterId))
+        val existingToRestore = existingCard?.copy(isRetired = false) ?: BatterScorecard(playerId = event.batterId)
+        val updatedCards = state.batterScorecards + (event.batterId to existingToRestore)
 
         val (newStriker, newNonStriker) = when (pending.vacantEnd) {
             PitchEnd.STRIKER_END -> {
@@ -117,16 +118,23 @@ internal object RosterLifecycleProcessor {
             return ScoringResult.Failure(ScoringError.BatterNotInBattingTeam(event.batterId, state.battingTeamId))
         }
 
+        val effectiveRules = state.overState.rules
         val card = state.batterScorecards[event.batterId] ?: BatterScorecard(playerId = event.batterId)
         val updatedCard = card.copy(isNotOut = !event.isOut, isRetired = true)
         val updatedCards = state.batterScorecards + (event.batterId to updatedCard)
 
         val nextWickets = if (event.isOut) state.wicketsFallen + 1 else state.wicketsFallen
-        val isAllOut = nextWickets >= rules.allOutWickets
+        val runsAfterDeduction = if (event.isOut) state.currentRuns - effectiveRules.runsDeductedOnWicket else state.currentRuns
+        val survivorId = if (isStriker) state.currentNonStrikerId else state.currentStrikerId
+        val unavailableIds = updatedCards.filterValues { !it.isNotOut || !it.isRetired }.keys +
+            setOf(state.currentStrikerId, state.currentNonStrikerId).filter { it.isNotEmpty() }
+        val eligibleRemaining = roster.squad.filter { it !in unavailableIds }
+        val effectiveAllOutWickets = if (effectiveRules.allowLastManStanding) effectiveRules.playersPerSide else effectiveRules.allOutWickets
 
-        if (isAllOut) {
+        if (nextWickets >= effectiveAllOutWickets || (survivorId.isEmpty() && eligibleRemaining.isEmpty())) {
             return ScoringResult.Success(
                 state.copy(
+                    currentRuns = runsAfterDeduction,
                     wicketsFallen = nextWickets,
                     batterScorecards = updatedCards,
                     isInningsComplete = true,
@@ -137,11 +145,22 @@ internal object RosterLifecycleProcessor {
             )
         }
 
-        val battedOrBanned = updatedCards.keys
-        val eligibleRemaining = roster.squad.filter { it !in battedOrBanned }
         if (eligibleRemaining.isEmpty()) {
+            if (effectiveRules.allowLastManStanding && survivorId.isNotEmpty()) {
+                return ScoringResult.Success(
+                    state.copy(
+                        currentRuns = runsAfterDeduction,
+                        wicketsFallen = nextWickets,
+                        currentStrikerId = survivorId,
+                        currentNonStrikerId = "",
+                        batterScorecards = updatedCards,
+                        pendingAction = PendingAction.None
+                    )
+                )
+            }
             return ScoringResult.Success(
                 state.copy(
+                    currentRuns = runsAfterDeduction,
                     wicketsFallen = nextWickets,
                     batterScorecards = updatedCards,
                     isInningsComplete = true,
@@ -155,9 +174,44 @@ internal object RosterLifecycleProcessor {
         val vacantEnd = if (isStriker) PitchEnd.STRIKER_END else PitchEnd.NON_STRIKER_END
         return ScoringResult.Success(
             state.copy(
+                currentRuns = runsAfterDeduction,
                 wicketsFallen = nextWickets,
                 batterScorecards = updatedCards,
                 pendingAction = PendingAction.NewBatterRequired(vacantEnd)
+            )
+        )
+    }
+
+    fun applyRulesAdjusted(
+        state: InningsState,
+        event: MatchEvent.RulesAdjusted
+    ): ScoringResult<InningsState> {
+        val currentRules = state.overState.rules
+        val newMaxOvers = event.newMaxOvers ?: currentRules.maxOvers
+        if (newMaxOvers <= 0) {
+            return ScoringResult.Failure(ScoringError.InvalidRunCount("maxOvers must be positive"))
+        }
+        val updatedRules = currentRules.copy(maxOvers = newMaxOvers)
+        val updatedOver = state.overState.copy(rules = updatedRules)
+        val updatedTarget = event.newTargetRuns ?: state.targetRuns
+
+        val targetAchieved = updatedTarget != null && state.currentRuns >= updatedTarget
+        val completedOvers = (updatedOver.overNumber - 1) + if (updatedOver.isOverComplete) 1 else 0
+        val oversExhausted = completedOvers >= newMaxOvers && (updatedOver.isOverComplete || updatedOver.legalBallCount == 0 && updatedOver.overNumber > newMaxOvers)
+
+        val (isComplete, reason) = when {
+            targetAchieved -> true to InningsEndReason.TARGET_ACHIEVED
+            oversExhausted -> true to InningsEndReason.MAX_OVERS_REACHED
+            else -> false to null
+        }
+
+        return ScoringResult.Success(
+            state.copy(
+                overState = updatedOver,
+                targetRuns = updatedTarget,
+                isInningsComplete = isComplete,
+                completionReason = reason,
+                pendingAction = if (isComplete) PendingAction.None else state.pendingAction
             )
         )
     }

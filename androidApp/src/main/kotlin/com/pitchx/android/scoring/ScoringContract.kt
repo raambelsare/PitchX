@@ -52,7 +52,8 @@ data class MatchCompletionUiModel(
     val title: String,
     val resultDescription: String,
     val totalRunsTeamA: Int,
-    val totalRunsTeamB: Int?
+    val totalRunsTeamB: Int?,
+    val isTie: Boolean = false
 )
 
 sealed interface ScoringDialogState {
@@ -87,6 +88,18 @@ sealed interface ScoringDialogState {
 
     data class CustomExtrasPrompt(
         val extraType: ExtraTypePrompt
+    ) : ScoringDialogState
+
+    data class RetireBatterPrompt(
+        val strikerId: String,
+        val strikerName: String,
+        val nonStrikerId: String,
+        val nonStrikerName: String
+    ) : ScoringDialogState
+
+    data class AdjustRulesPrompt(
+        val currentMaxOvers: Int,
+        val currentTargetRuns: Int?
     ) : ScoringDialogState
 }
 
@@ -136,6 +149,11 @@ sealed interface ScoringIntent {
         val runsRan: Int = 0
     ) : ScoringIntent
     data object StartSecondInnings : ScoringIntent
+    data object StartSuperOver : ScoringIntent
+    data object PromptRetireBatter : ScoringIntent
+    data class SubmitRetireBatter(val batterId: String, val isOut: Boolean) : ScoringIntent
+    data object PromptAdjustRules : ScoringIntent
+    data class SubmitAdjustRules(val newMaxOvers: Int?, val newTargetRuns: Int?, val reason: String) : ScoringIntent
     data object DismissDialog : ScoringIntent
     data object DismissError : ScoringIntent
     data object UndoLastAction : ScoringIntent

@@ -39,6 +39,12 @@ fun ScoringDialogHost(
         is ScoringDialogState.CustomExtrasPrompt -> {
             onIntent(ScoringIntent.DismissDialog)
         }
+        is ScoringDialogState.RetireBatterPrompt -> {
+            RetireBatterDialog(dialogState, onIntent)
+        }
+        is ScoringDialogState.AdjustRulesPrompt -> {
+            AdjustRulesDialog(dialogState, onIntent)
+        }
     }
 }
 

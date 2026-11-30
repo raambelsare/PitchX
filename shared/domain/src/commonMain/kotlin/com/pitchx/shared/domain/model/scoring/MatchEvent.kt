@@ -71,6 +71,15 @@ sealed interface MatchEvent {
         override val timestampEpochMs: Long,
         val targetEventId: String
     ) : MatchEvent
+
+    data class RulesAdjusted(
+        override val id: String,
+        override val sequenceNumber: Long,
+        override val timestampEpochMs: Long,
+        val newMaxOvers: Int? = null,
+        val newTargetRuns: Int? = null,
+        val reason: String = "Rain / DLS"
+    ) : MatchEvent
 }
 
 /**
@@ -107,6 +116,12 @@ sealed interface MatchEventDraft {
 
     data class EventVoided(
         val targetEventId: String
+    ) : MatchEventDraft
+
+    data class RulesAdjusted(
+        val newMaxOvers: Int? = null,
+        val newTargetRuns: Int? = null,
+        val reason: String = "Rain / DLS"
     ) : MatchEventDraft
 
     fun toEvent(id: String, sequenceNumber: Long, timestampEpochMs: Long): MatchEvent = when (this) {
@@ -152,6 +167,14 @@ sealed interface MatchEventDraft {
             sequenceNumber = sequenceNumber,
             timestampEpochMs = timestampEpochMs,
             targetEventId = targetEventId
+        )
+        is RulesAdjusted -> MatchEvent.RulesAdjusted(
+            id = id,
+            sequenceNumber = sequenceNumber,
+            timestampEpochMs = timestampEpochMs,
+            newMaxOvers = newMaxOvers,
+            newTargetRuns = newTargetRuns,
+            reason = reason
         )
     }
 }

@@ -41,6 +41,10 @@ class MatchSetupViewModel(
             is MatchSetupIntent.UpdateMaxOvers -> updateDraft { it.copy(maxOvers = intent.value, preset = MatchPreset.CUSTOM) }
             is MatchSetupIntent.UpdateBallsPerOver -> updateDraft { it.copy(ballsPerOver = intent.value, preset = MatchPreset.CUSTOM) }
             is MatchSetupIntent.UpdateMaxOversPerBowler -> updateDraft { it.copy(maxOversPerBowler = intent.value, preset = MatchPreset.CUSTOM) }
+            is MatchSetupIntent.ToggleLastManStanding -> updateDraft { it.copy(allowLastManStanding = intent.enabled, preset = MatchPreset.CUSTOM) }
+            is MatchSetupIntent.UpdateRunsDeductedOnWicket -> updateDraft { it.copy(runsDeductedOnWicket = intent.value, preset = MatchPreset.CUSTOM) }
+            is MatchSetupIntent.ToggleRebowlWide -> updateDraft { it.copy(rebowlWide = intent.enabled, preset = MatchPreset.CUSTOM) }
+            is MatchSetupIntent.ToggleRebowlNoBall -> updateDraft { it.copy(rebowlNoBall = intent.enabled, preset = MatchPreset.CUSTOM) }
             is MatchSetupIntent.UpdatePlayerName -> updatePlayerAt(intent.isTeamA, intent.index, intent.name)
             is MatchSetupIntent.AddPlayerSlot -> addPlayerSlot(intent.isTeamA)
             is MatchSetupIntent.RemovePlayerSlot -> removePlayerSlot(intent.isTeamA, intent.index)
@@ -67,7 +71,11 @@ class MatchSetupViewModel(
                 preset = preset,
                 maxOvers = rules.maxOvers.toString(),
                 ballsPerOver = rules.ballsPerOver.toString(),
-                maxOversPerBowler = rules.maxOversPerBowler?.toString() ?: ""
+                maxOversPerBowler = rules.maxOversPerBowler?.toString() ?: "",
+                allowLastManStanding = rules.allowLastManStanding,
+                runsDeductedOnWicket = rules.runsDeductedOnWicket.toString(),
+                rebowlWide = rules.rebowlWide,
+                rebowlNoBall = rules.rebowlNoBall
             )
         }
     }
@@ -136,6 +144,11 @@ class MatchSetupViewModel(
             val matchId = idGenerator.generate()
             val rules = MatchSetupValidator.buildRules(
                 draft.preset.defaultRules, maxOvers, ballsPerOver, bowlerLimit, playersA.size, playersB.size
+            ).copy(
+                allowLastManStanding = draft.allowLastManStanding,
+                runsDeductedOnWicket = draft.runsDeductedOnWicket.toIntOrNull() ?: 0,
+                rebowlWide = draft.rebowlWide,
+                rebowlNoBall = draft.rebowlNoBall
             )
             val teamA = TeamRoster.fromPlayers("team_a", draft.teamAName.trim(), playersA)
             val teamB = TeamRoster.fromPlayers("team_b", draft.teamBName.trim(), playersB)

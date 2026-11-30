@@ -13,17 +13,24 @@ internal object StrikeRotationProcessor {
         runsRan: Int,
         isOverComplete: Boolean
     ): StrikeRotationResult {
+        if (nonStrikerId.isEmpty()) {
+            // Last-Man-Standing: lone batter stays on strike regardless of runs or over completion
+            return StrikeRotationResult(
+                currentStriker = strikerId,
+                currentNonStriker = "",
+                isOverComplete = isOverComplete
+            )
+        }
+
         var striker = strikerId
         var nonStriker = nonStrikerId
 
-        // Strike rotation based on physical runs ran
         if (runsRan % 2 != 0) {
             val temp = striker
             striker = nonStriker
             nonStriker = temp
         }
 
-        // End of over swap
         if (isOverComplete) {
             val temp = striker
             striker = nonStriker

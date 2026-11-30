@@ -1,6 +1,7 @@
 package com.pitchx.shared.domain.engine.internal
 
 import com.pitchx.shared.domain.model.scoring.DeliveryOutcome
+import com.pitchx.shared.domain.model.scoring.MatchRules
 
 internal data class DeliveryAttribution(
     val teamRunsAdded: Int,
@@ -15,7 +16,10 @@ internal data class DeliveryAttribution(
 )
 
 internal object DeliveryRunsProcessor {
-    fun calculateAttribution(outcome: DeliveryOutcome): DeliveryAttribution {
+    fun calculateAttribution(
+        outcome: DeliveryOutcome,
+        rules: MatchRules = MatchRules.STANDARD_LEATHER_BALL
+    ): DeliveryAttribution {
         return when (outcome) {
             is DeliveryOutcome.Dot -> DeliveryAttribution(
                 teamRunsAdded = 0,
@@ -38,7 +42,7 @@ internal object DeliveryRunsProcessor {
                     batterRunsAdded = 0,
                     bowlerRunsAdded = totalWideRuns,
                     widesAdded = totalWideRuns,
-                    isLegalBall = false,
+                    isLegalBall = !rules.rebowlWide,
                     isBallFaced = false
                 )
             }
@@ -50,7 +54,7 @@ internal object DeliveryRunsProcessor {
                     bowlerRunsAdded = outcome.penaltyRuns + outcome.runsOffBat,
                     noBallsAdded = outcome.penaltyRuns,
                     byesAdded = outcome.byesOrLegByes,
-                    isLegalBall = false,
+                    isLegalBall = !rules.rebowlNoBall,
                     isBallFaced = true
                 )
             }

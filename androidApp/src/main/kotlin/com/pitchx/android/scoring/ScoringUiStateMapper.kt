@@ -78,7 +78,11 @@ internal object ScoringUiStateMapper {
                 }
                 is PendingAction.NewBatterRequired -> {
                     val available = battingTeam.squad
-                        .filter { it !in innings.batterScorecards.keys }
+                        .filter { id ->
+                            val card = innings.batterScorecards[id]
+                            val isCurrentlyBatting = id == innings.currentStrikerId || id == innings.currentNonStrikerId
+                            !isCurrentlyBatting && (card == null || (card.isRetired && card.isNotOut))
+                        }
                         .map { PlayerSelectionUiModel(it, battingTeam.playerName(it)) }
 
                     val targetEndLabel = if (innings.currentStrikerId.isEmpty()) {
@@ -116,7 +120,8 @@ internal object ScoringUiStateMapper {
                 title = if (res != null) "MATCH FINISHED" else "INNINGS COMPLETE",
                 resultDescription = desc,
                 totalRunsTeamA = match.inningsList.firstOrNull { it.inningsNumber == 1 }?.currentRuns ?: innings.currentRuns,
-                totalRunsTeamB = match.inningsList.firstOrNull { it.inningsNumber == 2 }?.currentRuns
+                totalRunsTeamB = match.inningsList.firstOrNull { it.inningsNumber == 2 }?.currentRuns,
+                isTie = res is MatchResult.Tie
             )
         } else null
 

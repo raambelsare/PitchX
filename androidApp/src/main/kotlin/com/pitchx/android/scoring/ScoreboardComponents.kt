@@ -5,6 +5,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -55,6 +59,7 @@ fun ScoreboardHeader(
                     TextButton(onClick = onOpenScorecard, contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)) {
                         Text("SCORECARD", color = PitchXNeonGreen, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
+                    ScoringOverflowMenu(onIntent)
                 }
             }
 
@@ -129,6 +134,15 @@ fun ScoreboardHeader(
                             }
                         } else {
                             Spacer(modifier = Modifier.height(8.dp))
+                            if (uiState.completionSummary.isTie) {
+                                Button(
+                                    onClick = { onIntent(ScoringIntent.StartSuperOver) },
+                                    colors = ButtonDefaults.buttonColors(containerColor = PitchXNeonGreen)
+                                ) {
+                                    Text("Start Super Over", color = Color.Black, fontWeight = FontWeight.Bold)
+                                }
+                                Spacer(modifier = Modifier.height(6.dp))
+                            }
                             OutlinedButton(onClick = onOpenScorecard) {
                                 Text("View Full Scorecard", color = PitchXNeonGreen, fontWeight = FontWeight.Bold)
                             }
@@ -194,7 +208,9 @@ fun BattersAndBowlerSection(uiState: ScoringUiState) {
                     Text(nonStriker.sixes.toString(), color = Color.LightGray, modifier = Modifier.weight(1f), textAlign = TextAlign.End)
                     Text(nonStriker.strikeRate, color = Color.LightGray, modifier = Modifier.weight(1.5f), textAlign = TextAlign.End)
                 }
-            }
+            } ?: if (uiState.striker != null) {
+                Text("  Last Man Standing (Single Batter)", color = Color.Gray, fontSize = 12.sp)
+            } else Unit
 
             HorizontalDivider(color = Color(0xFF2C3240), modifier = Modifier.padding(vertical = 10.dp))
 
@@ -218,6 +234,26 @@ fun BattersAndBowlerSection(uiState: ScoringUiState) {
                     Text(bowler.economy, color = Color.LightGray, modifier = Modifier.weight(1.5f), textAlign = TextAlign.End)
                 }
             } ?: Text("No active bowler", color = Color.Gray, fontSize = 12.sp)
+        }
+    }
+}
+
+@Composable
+private fun ScoringOverflowMenu(onIntent: (ScoringIntent) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        TextButton(onClick = { expanded = true }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) {
+            Text("⋮", color = Color.LightGray, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(
+                text = { Text("Retire Batter (Hurt / Out)") },
+                onClick = { expanded = false; onIntent(ScoringIntent.PromptRetireBatter) }
+            )
+            DropdownMenuItem(
+                text = { Text("Adjust Overs / Target") },
+                onClick = { expanded = false; onIntent(ScoringIntent.PromptAdjustRules) }
+            )
         }
     }
 }

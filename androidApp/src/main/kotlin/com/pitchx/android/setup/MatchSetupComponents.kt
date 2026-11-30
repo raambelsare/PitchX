@@ -52,6 +52,32 @@ fun RulesEditorSection(
             onIntent(MatchSetupIntent.UpdateMaxOversPerBowler(it))
         }
     }
+    Spacer(modifier = Modifier.height(6.dp))
+    LocalRulesToggleSection(draft, onIntent)
+}
+
+@Composable
+private fun LocalRulesToggleSection(draft: MatchSetupDraft, onIntent: (MatchSetupIntent) -> Unit) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        FilterChip(
+            selected = draft.allowLastManStanding,
+            onClick = { onIntent(MatchSetupIntent.ToggleLastManStanding(!draft.allowLastManStanding)) },
+            label = { Text("Last Man", fontSize = 11.sp) }
+        )
+        FilterChip(
+            selected = draft.rebowlWide,
+            onClick = { onIntent(MatchSetupIntent.ToggleRebowlWide(!draft.rebowlWide)) },
+            label = { Text("Rebowl Wd", fontSize = 11.sp) }
+        )
+        FilterChip(
+            selected = draft.rebowlNoBall,
+            onClick = { onIntent(MatchSetupIntent.ToggleRebowlNoBall(!draft.rebowlNoBall)) },
+            label = { Text("Rebowl Nb", fontSize = 11.sp) }
+        )
+    }
+    NumberInputField("Runs Deducted on Wicket", draft.runsDeductedOnWicket, null, Modifier.fillMaxWidth()) {
+        onIntent(MatchSetupIntent.UpdateRunsDeductedOnWicket(it))
+    }
 }
 
 @Composable

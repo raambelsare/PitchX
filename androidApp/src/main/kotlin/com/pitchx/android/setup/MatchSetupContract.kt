@@ -16,6 +16,10 @@ data class MatchSetupDraft(
     val maxOvers: String = "20",
     val ballsPerOver: String = "6",
     val maxOversPerBowler: String = "4",
+    val allowLastManStanding: Boolean = false,
+    val runsDeductedOnWicket: String = "0",
+    val rebowlWide: Boolean = true,
+    val rebowlNoBall: Boolean = true,
     val tossWinnerSide: TossWinnerSide? = TossWinnerSide.TEAM_A,
     val electedToBat: Boolean = true
 )
@@ -35,6 +39,10 @@ sealed interface MatchSetupIntent {
     data class UpdateMaxOvers(val value: String) : MatchSetupIntent
     data class UpdateBallsPerOver(val value: String) : MatchSetupIntent
     data class UpdateMaxOversPerBowler(val value: String) : MatchSetupIntent
+    data class ToggleLastManStanding(val enabled: Boolean) : MatchSetupIntent
+    data class UpdateRunsDeductedOnWicket(val value: String) : MatchSetupIntent
+    data class ToggleRebowlWide(val enabled: Boolean) : MatchSetupIntent
+    data class ToggleRebowlNoBall(val enabled: Boolean) : MatchSetupIntent
     data class UpdatePlayerName(val isTeamA: Boolean, val index: Int, val name: String) : MatchSetupIntent
     data class AddPlayerSlot(val isTeamA: Boolean) : MatchSetupIntent
     data class RemovePlayerSlot(val isTeamA: Boolean, val index: Int) : MatchSetupIntent

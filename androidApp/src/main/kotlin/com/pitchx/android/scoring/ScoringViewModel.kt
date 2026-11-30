@@ -58,7 +58,12 @@ class ScoringViewModel(
                 intent.assistedById
             )
             is ScoringIntent.SubmitCustomExtras -> recordDelivery(intent.outcome, intent.runsRan)
-            is ScoringIntent.StartSecondInnings -> prepareSecondInnings()
+            is ScoringIntent.StartSecondInnings -> prepareNextInnings(2)
+            is ScoringIntent.StartSuperOver -> prepareNextInnings(nextSuperOverInnings())
+            is ScoringIntent.PromptRetireBatter -> promptRetireBatter()
+            is ScoringIntent.SubmitRetireBatter -> submitRetireBatter(intent.batterId, intent.isOut)
+            is ScoringIntent.PromptAdjustRules -> promptAdjustRules()
+            is ScoringIntent.SubmitAdjustRules -> submitAdjustRules(intent.newMaxOvers, intent.newTargetRuns, intent.reason)
             is ScoringIntent.UndoLastAction -> undoLastAction()
             is ScoringIntent.DismissDialog -> handleDismissDialog()
             is ScoringIntent.DismissError -> Unit
@@ -124,7 +129,7 @@ class ScoringViewModel(
     }
 
     private suspend fun applyReplayedState(match: MatchState, inningsNumber: Int, battingTeam: TeamRoster) {
-        val prevInnings = match.inningsList.firstOrNull { it.inningsNumber == 1 }
+        val prevInnings = ScoringLifecycleHandler.resolvePreviousInnings(match, inningsNumber)
         val replayRes = ScoringEngine.deriveInningsState(activeEvents, match.rules, battingTeam, prevInnings)
         if (replayRes is ScoringResult.Failure) {
             _uiState.update { it.copy(isLoading = false, errorMessage = "Corrupted innings state: ${replayRes.error}") }
@@ -137,7 +142,7 @@ class ScoringViewModel(
         val derivedMatchRes = ScoringEngine.deriveMatchResult(match.copy(inningsList = updatedInningsList))
         val updatedMatch = match.copy(
             inningsList = updatedInningsList,
-            matchResult = if (inningsNumber >= 2) derivedMatchRes else null
+            matchResult = if (inningsNumber == 2 || inningsNumber >= 4) derivedMatchRes else null
         )
         currentMatchState = updatedMatch
 
@@ -152,44 +157,32 @@ class ScoringViewModel(
     private suspend fun submitOpeners(strikerId: String, nonStrikerId: String) {
         val match = currentMatchState ?: return
         val res = ScoringLifecycleHandler.submitOpeners(match, _uiState.value.inningsNumber, eventStore, strikerId, nonStrikerId)
-        if (res is ScoringResult.Failure) {
-            _uiState.update { it.copy(errorMessage = "Failed to start innings: ${res.error}") }
-            return
-        }
-        refreshInnings(match, _uiState.value.inningsNumber)
+        if (res is ScoringResult.Failure) _uiState.update { it.copy(errorMessage = "Failed to start innings: ${res.error}") }
+        else refreshInnings(match, _uiState.value.inningsNumber)
     }
 
     private suspend fun submitBowler(bowlerId: String) {
         val match = currentMatchState ?: return
         val innings = currentInningsState ?: return
         val res = ScoringLifecycleHandler.submitBowler(match, innings.inningsNumber, eventStore, bowlerId)
-        if (res is ScoringResult.Failure) {
-            _uiState.update { it.copy(errorMessage = "Failed to select bowler: ${res.error}") }
-            return
-        }
-        refreshInnings(match, innings.inningsNumber)
+        if (res is ScoringResult.Failure) _uiState.update { it.copy(errorMessage = "Failed to select bowler: ${res.error}") }
+        else refreshInnings(match, innings.inningsNumber)
     }
 
     private suspend fun submitNewBatter(batterId: String) {
         val match = currentMatchState ?: return
         val innings = currentInningsState ?: return
         val res = ScoringLifecycleHandler.submitNewBatter(match, innings.inningsNumber, eventStore, batterId)
-        if (res is ScoringResult.Failure) {
-            _uiState.update { it.copy(errorMessage = "Failed to enter new batter: ${res.error}") }
-            return
-        }
-        refreshInnings(match, innings.inningsNumber)
+        if (res is ScoringResult.Failure) _uiState.update { it.copy(errorMessage = "Failed to enter new batter: ${res.error}") }
+        else refreshInnings(match, innings.inningsNumber)
     }
 
     private suspend fun recordDelivery(outcome: DeliveryOutcome, runsRan: Int = 0) {
         val match = currentMatchState ?: return
         val innings = currentInningsState ?: return
         val res = ScoringDeliveryHandler.recordDelivery(match, innings, eventStore, outcome, runsRan)
-        if (res is ScoringResult.Failure) {
-            _uiState.update { it.copy(errorMessage = "Failed to record ball: ${res.error}") }
-            return
-        }
-        refreshInnings(match, innings.inningsNumber)
+        if (res is ScoringResult.Failure) _uiState.update { it.copy(errorMessage = "Failed to record ball: ${res.error}") }
+        else refreshInnings(match, innings.inningsNumber)
     }
 
     private fun handlePromptWicket(wicketType: WicketType) {
@@ -235,9 +228,45 @@ class ScoringViewModel(
         refreshInnings(match, innings.inningsNumber)
     }
 
-    private suspend fun prepareSecondInnings() {
+    private suspend fun prepareNextInnings(inningsNumber: Int) {
         val match = currentMatchState ?: return
-        refreshInnings(match, inningsNumber = 2)
+        refreshInnings(match, inningsNumber = inningsNumber)
+    }
+
+    private fun nextSuperOverInnings(): Int =
+        if ((currentInningsState?.inningsNumber ?: 2) >= 3) 4 else 3
+
+    private fun promptRetireBatter() {
+        val innings = currentInningsState ?: return
+        val match = currentMatchState ?: return
+        val bat = ScoringLifecycleHandler.resolveBattingTeam(match, innings.inningsNumber)
+        _uiState.update {
+            it.copy(pendingDialog = ScoringDialogState.RetireBatterPrompt(
+                innings.currentStrikerId, bat.playerName(innings.currentStrikerId),
+                innings.currentNonStrikerId, bat.playerName(innings.currentNonStrikerId)
+            ))
+        }
+    }
+
+    private suspend fun submitRetireBatter(batterId: String, isOut: Boolean) {
+        val match = currentMatchState ?: return
+        val innings = currentInningsState ?: return
+        val res = ScoringLifecycleHandler.submitRetireBatter(match, innings, eventStore, batterId, isOut)
+        if (res is ScoringResult.Failure) _uiState.update { it.copy(errorMessage = "Retire failed: ${res.error}") }
+        else refreshInnings(match, innings.inningsNumber)
+    }
+
+    private fun promptAdjustRules() {
+        val innings = currentInningsState ?: return
+        _uiState.update { it.copy(pendingDialog = ScoringDialogState.AdjustRulesPrompt(innings.overState.rules.maxOvers, innings.targetRuns)) }
+    }
+
+    private suspend fun submitAdjustRules(newMaxOvers: Int?, newTargetRuns: Int?, reason: String) {
+        val match = currentMatchState ?: return
+        val innings = currentInningsState ?: return
+        val res = ScoringLifecycleHandler.submitAdjustRules(match, innings, eventStore, newMaxOvers, newTargetRuns, reason)
+        if (res is ScoringResult.Failure) _uiState.update { it.copy(errorMessage = "Adjust failed: ${res.error}") }
+        else refreshInnings(match, innings.inningsNumber)
     }
 
     private suspend fun undoLastAction() {

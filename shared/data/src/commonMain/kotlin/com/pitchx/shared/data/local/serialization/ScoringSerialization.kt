@@ -27,7 +27,11 @@ data class MatchRulesDto(
     val noBallPenaltyRuns: Int,
     val hasFreeHitOnNoBall: Boolean,
     val fourBoundaryRuns: Int,
-    val sixBoundaryRuns: Int
+    val sixBoundaryRuns: Int,
+    val allowLastManStanding: Boolean = false,
+    val runsDeductedOnWicket: Int = 0,
+    val rebowlWide: Boolean = true,
+    val rebowlNoBall: Boolean = true
 ) {
     fun toDomain(): MatchRules = MatchRules(
         maxOvers = maxOvers,
@@ -39,7 +43,11 @@ data class MatchRulesDto(
         noBallPenaltyRuns = noBallPenaltyRuns,
         hasFreeHitOnNoBall = hasFreeHitOnNoBall,
         fourBoundaryRuns = fourBoundaryRuns,
-        sixBoundaryRuns = sixBoundaryRuns
+        sixBoundaryRuns = sixBoundaryRuns,
+        allowLastManStanding = allowLastManStanding,
+        runsDeductedOnWicket = runsDeductedOnWicket,
+        rebowlWide = rebowlWide,
+        rebowlNoBall = rebowlNoBall
     )
 
     companion object {
@@ -53,7 +61,11 @@ data class MatchRulesDto(
             noBallPenaltyRuns = rules.noBallPenaltyRuns,
             hasFreeHitOnNoBall = rules.hasFreeHitOnNoBall,
             fourBoundaryRuns = rules.fourBoundaryRuns,
-            sixBoundaryRuns = rules.sixBoundaryRuns
+            sixBoundaryRuns = rules.sixBoundaryRuns,
+            allowLastManStanding = rules.allowLastManStanding,
+            runsDeductedOnWicket = rules.runsDeductedOnWicket,
+            rebowlWide = rules.rebowlWide,
+            rebowlNoBall = rules.rebowlNoBall
         )
     }
 }
@@ -241,6 +253,13 @@ sealed interface MatchEventPayloadDto {
         val targetEventId: String
     ) : MatchEventPayloadDto
 
+    @Serializable
+    data class RulesAdjusted(
+        val newMaxOvers: Int? = null,
+        val newTargetRuns: Int? = null,
+        val reason: String = "Rain / DLS"
+    ) : MatchEventPayloadDto
+
     companion object {
         fun fromDomain(event: MatchEvent): MatchEventPayloadDto = when (event) {
             is MatchEvent.InningsStarted -> InningsStarted(
@@ -259,6 +278,7 @@ sealed interface MatchEventPayloadDto {
             is MatchEvent.NewBatter -> NewBatter(event.batterId)
             is MatchEvent.BatterRetired -> BatterRetired(event.batterId, event.isOut)
             is MatchEvent.EventVoided -> EventVoided(event.targetEventId)
+            is MatchEvent.RulesAdjusted -> RulesAdjusted(event.newMaxOvers, event.newTargetRuns, event.reason)
         }
 
         fun fromDraft(draft: MatchEventDraft): MatchEventPayloadDto = when (draft) {
@@ -278,6 +298,7 @@ sealed interface MatchEventPayloadDto {
             is MatchEventDraft.NewBatter -> NewBatter(draft.batterId)
             is MatchEventDraft.BatterRetired -> BatterRetired(draft.batterId, draft.isOut)
             is MatchEventDraft.EventVoided -> EventVoided(draft.targetEventId)
+            is MatchEventDraft.RulesAdjusted -> RulesAdjusted(draft.newMaxOvers, draft.newTargetRuns, draft.reason)
         }
     }
 
@@ -324,6 +345,14 @@ sealed interface MatchEventPayloadDto {
             sequenceNumber = sequenceNumber,
             timestampEpochMs = timestampEpochMs,
             targetEventId = targetEventId
+        )
+        is RulesAdjusted -> MatchEvent.RulesAdjusted(
+            id = id,
+            sequenceNumber = sequenceNumber,
+            timestampEpochMs = timestampEpochMs,
+            newMaxOvers = newMaxOvers,
+            newTargetRuns = newTargetRuns,
+            reason = reason
         )
     }
 }

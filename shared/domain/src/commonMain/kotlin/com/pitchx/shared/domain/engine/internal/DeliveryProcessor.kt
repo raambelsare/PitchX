@@ -34,13 +34,15 @@ internal object DeliveryProcessor {
             }
         }
 
-        val attr = DeliveryRunsProcessor.calculateAttribution(outcome)
-        val newCurrentRuns = state.currentRuns + attr.teamRunsAdded
+        val effectiveRules = state.overState.rules
+        val attr = DeliveryRunsProcessor.calculateAttribution(outcome, effectiveRules)
+        val wicketDeduction = if (event.dismissal != null) effectiveRules.runsDeductedOnWicket else 0
+        val newCurrentRuns = state.currentRuns + attr.teamRunsAdded - wicketDeduction
 
         val nextFreeHitState = when {
-            rules.hasFreeHitOnNoBall && outcome is DeliveryOutcome.NoBall -> true
-            state.isFreeHitActive && !outcome.isLegal -> true
-            state.isFreeHitActive && outcome.isLegal -> false
+            effectiveRules.hasFreeHitOnNoBall && outcome is DeliveryOutcome.NoBall -> true
+            state.isFreeHitActive && !outcome.isLegalFor(effectiveRules) -> true
+            state.isFreeHitActive && outcome.isLegalFor(effectiveRules) -> false
             else -> false
         }
 
@@ -52,7 +54,7 @@ internal object DeliveryProcessor {
                 state.batterScorecards[state.currentStrikerId] ?: BatterScorecard(state.currentStrikerId),
                 attr.batterRunsAdded,
                 attr.isBallFaced,
-                rules
+                effectiveRules
             )
             val updatedBowlerFig = EngineStateUpdaters.updateBowlerFigure(
                 state.bowlerFigures[bowlerId] ?: BowlerFigures(bowlerId),
@@ -101,7 +103,7 @@ internal object DeliveryProcessor {
                 state = state,
                 dismissal = event.dismissal,
                 outcome = outcome,
-                rules = rules,
+                rules = effectiveRules,
                 roster = roster,
                 attribution = attr,
                 newCurrentRuns = newCurrentRuns,
@@ -147,7 +149,7 @@ internal object DeliveryProcessor {
                 strikerCard,
                 attr.batterRunsAdded,
                 attr.isBallFaced,
-                rules
+                effectiveRules
             )
 
             updatedBowler = EngineStateUpdaters.updateBowlerFigure(
@@ -175,7 +177,7 @@ internal object DeliveryProcessor {
             targetRuns = state.targetRuns,
             currentRuns = newCurrentRuns,
             updatedOver = updatedOver,
-            rules = rules
+            rules = effectiveRules
         )
 
         val newCurrentOverRunsConceded = state.currentOverRunsConceded + attr.bowlerRunsAdded

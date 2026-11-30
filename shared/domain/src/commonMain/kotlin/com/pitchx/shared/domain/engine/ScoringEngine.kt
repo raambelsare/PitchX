@@ -41,6 +41,7 @@ object ScoringEngine {
             is MatchEvent.NewBatter -> RosterLifecycleProcessor.applyNewBatter(state, event, rules, battingTeamRoster)
             is MatchEvent.BatterRetired -> RosterLifecycleProcessor.applyBatterRetired(state, event, rules, battingTeamRoster)
             is MatchEvent.Delivery -> DeliveryProcessor.applyDelivery(state, event, rules, battingTeamRoster)
+            is MatchEvent.RulesAdjusted -> RosterLifecycleProcessor.applyRulesAdjusted(state, event)
             is MatchEvent.EventVoided -> ScoringResult.Failure(ScoringError.ReplayCorruption(event.sequenceNumber, "EventVoided cannot be applied directly in applyEvent"))
         }
     }
@@ -50,14 +51,16 @@ object ScoringEngine {
         rules: MatchRules,
         previousInnings: InningsState? = null
     ): InningsState {
+        val effectiveRules = if (event.inningsNumber >= 3) rules.forSuperOver() else rules
         val strikerCard = BatterScorecard(playerId = event.strikerId)
         val nonStrikerCard = BatterScorecard(playerId = event.nonStrikerId)
-        val target = if (event.inningsNumber > 1 && previousInnings != null) previousInnings.currentRuns + 1 else null
+        val isChaseInnings = event.inningsNumber == 2 || event.inningsNumber >= 4
+        val target = if (isChaseInnings && previousInnings != null) previousInnings.currentRuns + 1 else null
         return InningsState(
             inningsNumber = event.inningsNumber,
             battingTeamId = event.battingTeamId,
             bowlingTeamId = event.bowlingTeamId,
-            overState = OverState(overNumber = 1, rules = rules),
+            overState = OverState(overNumber = 1, rules = effectiveRules),
             currentStrikerId = event.strikerId,
             currentNonStrikerId = event.nonStrikerId,
             targetRuns = target,
@@ -104,11 +107,17 @@ object ScoringEngine {
             is MatchEvent.NewBatter -> listOf(lastEvent.id)
             is MatchEvent.BatterRetired -> listOf(lastEvent.id)
             is MatchEvent.Delivery -> listOf(lastEvent.id)
+            is MatchEvent.RulesAdjusted -> listOf(lastEvent.id)
             is MatchEvent.EventVoided -> emptyList()
         }
     }
 
     fun deriveMatchResult(matchState: MatchState): MatchResult? {
+        if (matchState.inningsList.size >= 3) {
+            val superInn1 = matchState.inningsList.getOrNull(2) ?: return null
+            val superInn2 = matchState.inningsList.getOrNull(3) ?: return null
+            return deriveMatchResult(matchState.teamA, matchState.teamB, superInn1, superInn2)
+        }
         val innings1 = matchState.inningsList.getOrNull(0) ?: return null
         val innings2 = matchState.inningsList.getOrNull(1)
         return deriveMatchResult(matchState.teamA, matchState.teamB, innings1, innings2)
@@ -127,7 +136,12 @@ object ScoringEngine {
         val target = innings2.targetRuns ?: (innings1.currentRuns + 1)
         return when {
             innings2.currentRuns >= target -> {
-                val wicketsRemaining = (innings2.batterScorecards.size.coerceAtLeast(11) - 1) - innings2.wicketsFallen
+                val totalWicketsAvailable = if (innings2.inningsNumber >= 3) {
+                    innings2.overState.rules.allOutWickets
+                } else {
+                    innings2.batterScorecards.size.coerceAtLeast(11) - 1
+                }
+                val wicketsRemaining = totalWicketsAvailable - innings2.wicketsFallen
                 val ballsBowled = (innings2.overState.overNumber - 1) * innings2.overState.rules.ballsPerOver + innings2.overState.legalBallCount
                 val ballsRemaining = (innings2.overState.rules.maxOvers * innings2.overState.rules.ballsPerOver) - ballsBowled
                 MatchResult.WinByWickets(
