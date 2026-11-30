@@ -59,25 +59,46 @@ data class MatchRulesDto(
 }
 
 @Serializable
+data class PlayerDto(
+    val id: String,
+    val name: String
+) {
+    fun toDomain(): Player = Player(id = id, name = name)
+
+    companion object {
+        fun fromDomain(player: Player): PlayerDto = PlayerDto(id = player.id, name = player.name)
+    }
+}
+
+@Serializable
 data class TeamRosterDto(
     val teamId: String,
     val teamName: String,
-    val squad: List<String>,
-    val battingOrder: List<String>
+    val squad: List<String> = emptyList(),
+    val battingOrder: List<String> = emptyList(),
+    val players: List<PlayerDto>? = null
 ) {
-    fun toDomain(): TeamRoster = TeamRoster(
-        teamId = teamId,
-        teamName = teamName,
-        squad = squad,
-        battingOrder = battingOrder
-    )
+    fun toDomain(): TeamRoster {
+        val resolvedPlayers = players?.map { it.toDomain() }
+            ?: squad.map { Player(id = it, name = it) }
+        val resolvedSquad = if (squad.isNotEmpty()) squad else resolvedPlayers.map { it.id }
+        val resolvedOrder = if (battingOrder.isNotEmpty()) battingOrder else resolvedSquad
+        return TeamRoster(
+            teamId = teamId,
+            teamName = teamName,
+            squad = resolvedSquad,
+            battingOrder = resolvedOrder,
+            players = resolvedPlayers
+        )
+    }
 
     companion object {
         fun fromDomain(roster: TeamRoster): TeamRosterDto = TeamRosterDto(
             teamId = roster.teamId,
             teamName = roster.teamName,
             squad = roster.squad,
-            battingOrder = roster.battingOrder
+            battingOrder = roster.battingOrder,
+            players = roster.players.map { PlayerDto.fromDomain(it) }
         )
     }
 }

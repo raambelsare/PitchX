@@ -18,15 +18,18 @@ internal object ScoringUiStateMapper {
 
         val strikerUi = strikerCard?.let {
             val sr = it.strikeRate.formatDecimal(1)
-            BatterDisplayUiModel(it.playerId, it.playerId, it.runsScored, it.ballsFaced, it.fours, it.sixes, sr, isStriker = true)
+            val name = battingTeam.playerName(it.playerId)
+            BatterDisplayUiModel(it.playerId, name, it.runsScored, it.ballsFaced, it.fours, it.sixes, sr, isStriker = true)
         }
         val nonStrikerUi = nonStrikerCard?.let {
             val sr = it.strikeRate.formatDecimal(1)
-            BatterDisplayUiModel(it.playerId, it.playerId, it.runsScored, it.ballsFaced, it.fours, it.sixes, sr, isStriker = false)
+            val name = battingTeam.playerName(it.playerId)
+            BatterDisplayUiModel(it.playerId, name, it.runsScored, it.ballsFaced, it.fours, it.sixes, sr, isStriker = false)
         }
         val bowlerUi = bowlerFig?.let {
             val econ = it.economyRate.formatDecimal(2)
-            BowlerDisplayUiModel(it.playerId, it.playerId, it.oversBowledString, it.maidens, it.runsConceded, it.wicketsTaken, econ)
+            val name = bowlingTeam.playerName(it.playerId)
+            BowlerDisplayUiModel(it.playerId, name, it.oversBowledString, it.maidens, it.runsConceded, it.wicketsTaken, econ)
         }
 
         val crr = innings.currentRunRate.formatDecimal(2)
@@ -65,7 +68,7 @@ internal object ScoringUiStateMapper {
                             isLimitReached -> "Bowler over limit reached"
                             else -> null
                         }
-                        PlayerSelectionUiModel(bowlerId, bowlerId, isEnabled, sub)
+                        PlayerSelectionUiModel(bowlerId, bowlingTeam.playerName(bowlerId), isEnabled, sub)
                     }
                     dialog = ScoringDialogState.SelectBowler(
                         availableBowlers = available,
@@ -76,7 +79,7 @@ internal object ScoringUiStateMapper {
                 is PendingAction.NewBatterRequired -> {
                     val available = battingTeam.squad
                         .filter { it !in innings.batterScorecards.keys }
-                        .map { PlayerSelectionUiModel(it, it) }
+                        .map { PlayerSelectionUiModel(it, battingTeam.playerName(it)) }
 
                     val targetEndLabel = if (innings.currentStrikerId.isEmpty()) {
                         "Striker End"

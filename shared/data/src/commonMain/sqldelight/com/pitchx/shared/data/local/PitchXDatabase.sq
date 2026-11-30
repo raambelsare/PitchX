@@ -26,6 +26,12 @@ SET rules_json = ?,
     match_result_json = ?
 WHERE id = ?;
 
+updateMatchResultJson:
+UPDATE match_record
+SET match_result_json = ?,
+    match_status = ?
+WHERE id = ?;
+
 insertFullMatch:
 INSERT OR REPLACE INTO match_record(
     id, title, match_format, overs, created_at, synced,
@@ -35,6 +41,9 @@ INSERT OR REPLACE INTO match_record(
 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 -- Innings queries
+selectAllInnings:
+SELECT * FROM innings_record ORDER BY match_id ASC, innings_number ASC;
+
 selectInningsForMatch:
 SELECT * FROM innings_record WHERE match_id = ? ORDER BY innings_number ASC;
 
@@ -47,6 +56,12 @@ INSERT OR REPLACE INTO innings_record(
     target_runs, current_runs, wickets_fallen, overs_bowled_legal,
     is_complete, completion_reason
 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+deleteInningsByNumber:
+DELETE FROM innings_record WHERE match_id = ? AND innings_number = ?;
+
+deleteInningsForMatch:
+DELETE FROM innings_record WHERE match_id = ?;
 
 -- Event Store queries
 selectActiveEventsForInnings:
@@ -75,4 +90,16 @@ INSERT INTO match_event_record(
     event_type, event_payload_json, is_voided, voided_by_event_id
 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
 
+deleteEventsForMatch:
+DELETE FROM match_event_record WHERE match_id = ?;
 
+-- Player queries (v3)
+selectAllPlayers:
+SELECT * FROM player_record ORDER BY name ASC;
+
+selectPlayerByNameIgnoreCase:
+SELECT * FROM player_record WHERE LOWER(TRIM(name)) = LOWER(TRIM(?)) LIMIT 1;
+
+insertPlayer:
+INSERT OR IGNORE INTO player_record(id, name, created_at)
+VALUES (?, ?, ?);

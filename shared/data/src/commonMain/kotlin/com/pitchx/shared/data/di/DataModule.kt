@@ -8,9 +8,11 @@ import com.pitchx.shared.data.remote.PitchXHttpClientFactory
 import com.pitchx.shared.data.repository.EventStoreImpl
 import com.pitchx.shared.data.repository.MatchRepositoryImpl
 import com.pitchx.shared.data.repository.MatchScoringRepositoryImpl
+import com.pitchx.shared.data.repository.PlayerRepositoryImpl
 import com.pitchx.shared.domain.repository.EventStore
 import com.pitchx.shared.domain.repository.MatchRepository
 import com.pitchx.shared.domain.repository.MatchScoringRepository
+import com.pitchx.shared.domain.repository.PlayerRepository
 import com.pitchx.shared.domain.util.DefaultTimeProvider
 import com.pitchx.shared.domain.util.IdGenerator
 import com.pitchx.shared.domain.util.TimeProvider
@@ -48,8 +50,17 @@ val dataModule = module {
     single<MatchScoringRepository> {
         MatchScoringRepositoryImpl(
             database = get(),
+            dispatchers = get(),
+            timeProvider = get()
+        )
+    }
+
+    single<PlayerRepository> {
+        PlayerRepositoryImpl(
+            database = get(),
+            idGenerator = get(),
+            timeProvider = get(),
             dispatchers = get()
         )
     }
 }
-

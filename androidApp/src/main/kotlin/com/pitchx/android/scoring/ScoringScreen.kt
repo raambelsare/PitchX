@@ -12,13 +12,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pitchx.android.ui.theme.PitchXColors
 import com.pitchx.shared.domain.model.scoring.WicketType
 
-val PitchXDarkBg = Color(0xFF0F1115)
-val PitchXCardBg = Color(0xFF1A1D24)
-val PitchXNeonGreen = Color(0xFF00E676)
-val PitchXAccentRed = Color(0xFFFF5252)
-val PitchXKeypadBg = Color(0xFF242933)
+val PitchXDarkBg = PitchXColors.PitchXDarkBg
+val PitchXCardBg = PitchXColors.PitchXCardBg
+val PitchXNeonGreen = PitchXColors.PitchXNeonGreen
+val PitchXAccentRed = PitchXColors.PitchXAccentRed
+val PitchXKeypadBg = PitchXColors.PitchXKeypadBg
 
 @Composable
 fun ScoringScreen(

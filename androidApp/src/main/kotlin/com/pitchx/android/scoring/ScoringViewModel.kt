@@ -104,7 +104,7 @@ class ScoringViewModel(
         val bowlingTeam = ScoringLifecycleHandler.resolveBowlingTeam(match, battingTeam)
 
         if (activeEvents.isEmpty()) {
-            val available = battingTeam.squad.map { PlayerSelectionUiModel(it, it) }
+            val available = battingTeam.squad.map { PlayerSelectionUiModel(it, battingTeam.playerName(it)) }
             _uiState.update {
                 it.copy(
                     isLoading = false,
@@ -196,6 +196,7 @@ class ScoringViewModel(
         val innings = currentInningsState ?: return
         val match = currentMatchState ?: return
         val fieldingTeam = if (innings.bowlingTeamId == match.teamA.teamId) match.teamA else match.teamB
+        val battingTeam = if (innings.battingTeamId == match.teamA.teamId) match.teamA else match.teamB
 
         _uiState.update {
             it.copy(
@@ -203,9 +204,9 @@ class ScoringViewModel(
                     outcomeType = wicketType,
                     strikerId = innings.currentStrikerId,
                     nonStrikerId = innings.currentNonStrikerId,
-                    strikerName = innings.currentStrikerId,
-                    nonStrikerName = innings.currentNonStrikerId,
-                    availableFielders = fieldingTeam.squad.map { fId -> PlayerSelectionUiModel(fId, fId) }
+                    strikerName = battingTeam.playerName(innings.currentStrikerId),
+                    nonStrikerName = battingTeam.playerName(innings.currentNonStrikerId),
+                    availableFielders = fieldingTeam.squad.map { fId -> PlayerSelectionUiModel(fId, fieldingTeam.playerName(fId)) }
                 )
             )
         }

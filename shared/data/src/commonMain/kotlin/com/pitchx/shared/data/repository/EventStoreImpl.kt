@@ -3,10 +3,8 @@ package com.pitchx.shared.data.repository
 import com.pitchx.shared.core.dispatcher.DispatcherProvider
 import com.pitchx.shared.data.local.PitchXDatabase
 import com.pitchx.shared.data.local.serialization.*
-import com.pitchx.shared.domain.model.scoring.MatchEvent
-import com.pitchx.shared.domain.model.scoring.MatchEventDraft
-import com.pitchx.shared.domain.model.scoring.ScoringError
-import com.pitchx.shared.domain.model.scoring.ScoringResult
+import com.pitchx.shared.domain.engine.ScoringEngine
+import com.pitchx.shared.domain.model.scoring.*
 import com.pitchx.shared.domain.repository.EventStore
 import com.pitchx.shared.domain.util.IdGenerator
 import com.pitchx.shared.domain.util.TimeProvider
@@ -49,6 +47,8 @@ class EventStoreImpl(
                     is_voided = 0L,
                     voided_by_event_id = null
                 )
+
+                syncInningsSummaryInTransaction(matchId, inningsNumber)
 
                 resultingEvent = draft.toEvent(
                     id = eventId,
@@ -118,7 +118,6 @@ class EventStoreImpl(
                     val voidEventId = idGenerator.generate()
                     val timestamp = timeProvider.nowEpochMs()
 
-                    // Insert EventVoided record without mutating previous row (pure append-only)
                     val voidDraft = MatchEventDraft.EventVoided(targetId)
                     val payloadDto = MatchEventPayloadDto.fromDraft(voidDraft)
                     val payloadJson = scoringJson.encodeToString(MatchEventPayloadDto.serializer(), payloadDto)
@@ -144,10 +143,78 @@ class EventStoreImpl(
                         )
                     )
                 }
+
+                syncInningsSummaryInTransaction(matchId, inningsNumber)
             }
             ScoringResult.Success(voidedEvents)
         } catch (e: Throwable) {
             ScoringResult.Failure(ScoringError.StorageError(e.message ?: "Failed to void events", e))
+        }
+    }
+
+    private fun syncInningsSummaryInTransaction(matchId: String, inningsNumber: Int) {
+        val matchRecord = queries.selectMatchById(matchId).executeAsOneOrNull() ?: return
+        val rules = scoringJson.decodeFromString(MatchRulesDto.serializer(), matchRecord.rules_json).toDomain()
+        val teamA = scoringJson.decodeFromString(TeamRosterDto.serializer(), matchRecord.team_a_json).toDomain()
+        val teamB = scoringJson.decodeFromString(TeamRosterDto.serializer(), matchRecord.team_b_json).toDomain()
+
+        val allRecords = queries.selectAllEventsForInnings(matchId, inningsNumber.toLong()).executeAsList()
+        val allEvents = allRecords.map { rec ->
+            scoringJson.decodeFromString(MatchEventPayloadDto.serializer(), rec.event_payload_json)
+                .toDomain(rec.id, rec.sequence_number, rec.timestamp_epoch_ms)
+        }
+        val voidedIds = allEvents.filterIsInstance<MatchEvent.EventVoided>().map { it.targetEventId }.toSet()
+        val activeEvents = allEvents.filterNot { it.id in voidedIds || it is MatchEvent.EventVoided }
+
+        if (activeEvents.isEmpty()) {
+            queries.deleteInningsByNumber(matchId, inningsNumber.toLong())
+            queries.updateMatchResultJson(null, "IN_PROGRESS", matchId)
+            return
+        }
+
+        val startEvent = activeEvents.filterIsInstance<MatchEvent.InningsStarted>().firstOrNull() ?: return
+        val battingTeam = if (startEvent.battingTeamId == teamA.teamId) teamA else teamB
+        val prevInningsRec = if (inningsNumber > 1) {
+            queries.selectInningsByNumber(matchId, 1L).executeAsOneOrNull()
+        } else null
+        val prevInningsState = prevInningsRec?.let {
+            InningsState(
+                inningsNumber = it.innings_number.toInt(),
+                battingTeamId = it.batting_team_id,
+                bowlingTeamId = it.bowling_team_id,
+                currentRuns = it.current_runs.toInt(),
+                wicketsFallen = it.wickets_fallen.toInt(),
+                currentStrikerId = "",
+                currentNonStrikerId = "",
+                overState = OverState(overNumber = 1, rules = rules),
+                isInningsComplete = it.is_complete != 0L,
+                completionReason = it.completion_reason?.let { r -> InningsEndReason.valueOf(r) }
+            )
+        }
+
+        val derived = ScoringEngine.deriveInningsState(activeEvents, rules, battingTeam, prevInningsState)
+        if (derived is ScoringResult.Success) {
+            val state = derived.value
+            queries.insertOrReplaceInnings(
+                id = "${matchId}_inn_$inningsNumber",
+                match_id = matchId,
+                innings_number = inningsNumber.toLong(),
+                batting_team_id = state.battingTeamId,
+                bowling_team_id = state.bowlingTeamId,
+                target_runs = state.targetRuns?.toLong(),
+                current_runs = state.currentRuns.toLong(),
+                wickets_fallen = state.wicketsFallen.toLong(),
+                overs_bowled_legal = state.totalLegalDeliveries.toLong(),
+                is_complete = if (state.isInningsComplete) 1L else 0L,
+                completion_reason = state.completionReason?.name
+            )
+
+            if (inningsNumber == 2 && prevInningsState != null) {
+                val res = ScoringEngine.deriveMatchResult(teamA, teamB, prevInningsState, state)
+                val resJson = res?.let { scoringJson.encodeToString(MatchResultDto.serializer(), MatchResultDto.fromDomain(it)) }
+                val statusStr = if (res != null) "COMPLETED" else "IN_PROGRESS"
+                queries.updateMatchResultJson(resJson, statusStr, matchId)
+            }
         }
     }
 }

@@ -1,0 +1,8 @@
+-- PitchX Migration 2.sqm: Player directory table
+CREATE TABLE player_record (
+    id TEXT NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+);
+
+CREATE INDEX idx_player_name ON player_record(name);

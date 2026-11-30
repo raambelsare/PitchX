@@ -1,15 +1,21 @@
 package com.pitchx.shared.data.repository
 
+import app.cash.sqldelight.coroutines.asFlow
+import app.cash.sqldelight.coroutines.mapToList
 import com.pitchx.shared.core.dispatcher.DispatcherProvider
 import com.pitchx.shared.data.local.PitchXDatabase
 import com.pitchx.shared.data.local.serialization.*
 import com.pitchx.shared.domain.model.scoring.*
 import com.pitchx.shared.domain.repository.MatchScoringRepository
+import com.pitchx.shared.domain.util.TimeProvider
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
 class MatchScoringRepositoryImpl(
     private val database: PitchXDatabase,
-    private val dispatchers: DispatcherProvider
+    private val dispatchers: DispatcherProvider,
+    private val timeProvider: TimeProvider? = null
 ) : MatchScoringRepository {
 
     private val queries = database.pitchXDatabaseQueries
@@ -17,6 +23,8 @@ class MatchScoringRepositoryImpl(
     override suspend fun saveMatchState(matchState: MatchState): ScoringResult<Unit> = withContext(dispatchers.io) {
         try {
             database.transaction {
+                val existing = queries.selectMatchById(matchState.matchId).executeAsOneOrNull()
+                val createdAt = existing?.created_at ?: (timeProvider?.nowEpochMs() ?: 0L)
                 val rulesJsonStr = scoringJson.encodeToString(MatchRulesDto.serializer(), MatchRulesDto.fromDomain(matchState.rules))
                 val teamAJsonStr = scoringJson.encodeToString(TeamRosterDto.serializer(), TeamRosterDto.fromDomain(matchState.teamA))
                 val teamBJsonStr = scoringJson.encodeToString(TeamRosterDto.serializer(), TeamRosterDto.fromDomain(matchState.teamB))
@@ -27,20 +35,19 @@ class MatchScoringRepositoryImpl(
                 queries.insertFullMatch(
                     id = matchState.matchId,
                     title = "${matchState.teamA.teamName} vs ${matchState.teamB.teamName}",
-                    match_format = "T20",
+                    match_format = "${matchState.rules.maxOvers}ov",
                     overs = matchState.rules.maxOvers.toLong(),
-                    created_at = 0L,
-                    synced = 0L,
+                    created_at = createdAt,
+                    synced = existing?.synced ?: 0L,
                     rules_json = rulesJsonStr,
                     team_a_json = teamAJsonStr,
                     team_b_json = teamBJsonStr,
                     toss_winner_team_id = matchState.tossResult.wonByTeamId,
                     toss_elected_to_bat = if (matchState.tossResult.electedToBat) 1L else 0L,
-                    match_status = if (matchState.matchResult != null) "COMPLETED" else "IN_PROGRESS",
+                    match_status = matchState.status.name,
                     match_result_json = matchResultJsonStr
                 )
 
-                // Save or update innings records
                 for (innings in matchState.inningsList) {
                     queries.insertOrReplaceInnings(
                         id = "${matchState.matchId}_inn_${innings.inningsNumber}",
@@ -79,7 +86,6 @@ class MatchScoringRepositoryImpl(
                 scoringJson.decodeFromString(MatchResultDto.serializer(), it).toDomain()
             }
 
-            // Retrieve cached innings records
             val inningsRecords = queries.selectInningsForMatch(matchId).executeAsList()
             val inningsList = inningsRecords.map { rec ->
                 InningsState(
@@ -132,13 +138,78 @@ class MatchScoringRepositoryImpl(
                 team_b_json = matchRecord.team_b_json,
                 toss_winner_team_id = matchRecord.toss_winner_team_id,
                 toss_elected_to_bat = matchRecord.toss_elected_to_bat,
-                match_status = "COMPLETED",
+                match_status = MatchStatus.COMPLETED.name,
                 match_result_json = matchResultJsonStr,
                 id = matchId
             )
             ScoringResult.Success(Unit)
         } catch (e: Throwable) {
             ScoringResult.Failure(ScoringError.StorageError(e.message ?: "Failed to update match result", e))
+        }
+    }
+
+    override fun observeMatchSummaries(): Flow<List<MatchSummary>> {
+        return queries.selectAllMatches()
+            .asFlow()
+            .mapToList(dispatchers.io)
+            .map { records ->
+                records.mapNotNull { rec ->
+                    runCatching {
+                        val rules = scoringJson.decodeFromString(MatchRulesDto.serializer(), rec.rules_json).toDomain()
+                        val teamA = scoringJson.decodeFromString(TeamRosterDto.serializer(), rec.team_a_json).toDomain()
+                        val teamB = scoringJson.decodeFromString(TeamRosterDto.serializer(), rec.team_b_json).toDomain()
+                        val matchResult = rec.match_result_json?.let {
+                            scoringJson.decodeFromString(MatchResultDto.serializer(), it).toDomain()
+                        }
+                        val inningsRecords = queries.selectInningsForMatch(rec.id).executeAsList()
+                        val latestInnings = inningsRecords.lastOrNull()
+
+                        val status = when {
+                            matchResult != null -> MatchStatus.COMPLETED
+                            inningsRecords.isEmpty() -> MatchStatus.NOT_STARTED
+                            else -> MatchStatus.IN_PROGRESS
+                        }
+
+                        val battingTeamName = latestInnings?.let { inn ->
+                            if (inn.batting_team_id == teamA.teamId) teamA.teamName else teamB.teamName
+                        }
+                        val oversStr = latestInnings?.let { inn ->
+                            val legal = inn.overs_bowled_legal.toInt()
+                            "${legal / rules.ballsPerOver}.${legal % rules.ballsPerOver}"
+                        }
+
+                        MatchSummary(
+                            matchId = rec.id,
+                            title = rec.title,
+                            teamAName = teamA.teamName,
+                            teamBName = teamB.teamName,
+                            maxOvers = rules.maxOvers,
+                            ballsPerOver = rules.ballsPerOver,
+                            createdAtEpochMs = rec.created_at,
+                            status = status,
+                            currentInningsNumber = latestInnings?.innings_number?.toInt(),
+                            battingTeamName = battingTeamName,
+                            currentRuns = latestInnings?.current_runs?.toInt(),
+                            wicketsFallen = latestInnings?.wickets_fallen?.toInt(),
+                            oversFormatted = oversStr,
+                            targetRuns = latestInnings?.target_runs?.toInt(),
+                            matchResult = matchResult
+                        )
+                    }.getOrNull()
+                }
+            }
+    }
+
+    override suspend fun deleteMatch(matchId: String): ScoringResult<Unit> = withContext(dispatchers.io) {
+        try {
+            database.transaction {
+                queries.deleteEventsForMatch(matchId)
+                queries.deleteInningsForMatch(matchId)
+                queries.deleteMatchById(matchId)
+            }
+            ScoringResult.Success(Unit)
+        } catch (e: Throwable) {
+            ScoringResult.Failure(ScoringError.StorageError(e.message ?: "Failed to delete match", e))
         }
     }
 }
