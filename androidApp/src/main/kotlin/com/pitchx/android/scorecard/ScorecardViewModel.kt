@@ -2,12 +2,8 @@ package com.pitchx.android.scorecard
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.pitchx.shared.domain.engine.MatchScorecardUiModel
-import com.pitchx.shared.domain.engine.ScoringEngine
-import com.pitchx.shared.domain.engine.projectScorecard
-import com.pitchx.shared.domain.model.scoring.InningsState
-import com.pitchx.shared.domain.model.scoring.MatchState
-import com.pitchx.shared.domain.model.scoring.ScoringResult
+import com.pitchx.shared.domain.engine.*
+import com.pitchx.shared.domain.model.scoring.*
 import com.pitchx.shared.domain.repository.EventStore
 import com.pitchx.shared.domain.repository.MatchScoringRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,8 +15,12 @@ sealed interface ScorecardUiState {
     data object Loading : ScorecardUiState
     data class Content(
         val scorecard: MatchScorecardUiModel,
-        val selectedInningsIndex: Int = 0
-    ) : ScorecardUiState
+        val analytics: MatchAnalyticsUiModel,
+        val selectedTabIndex: Int = 0
+    ) : ScorecardUiState {
+        val selectedInningsIndex: Int get() = selectedTabIndex
+        val isChartsSelected: Boolean get() = selectedTabIndex == scorecard.innings.size
+    }
     data class Error(val message: String) : ScorecardUiState
 }
 
@@ -43,38 +43,46 @@ class ScorecardViewModel(
                 return@launch
             }
             val match = (matchRes as ScoringResult.Success).value
-            val replayedInnings = replayAllInnings(match)
+            val (replayedInnings, eventsMap) = replayAllInnings(match)
             val fullMatch = match.copy(inningsList = replayedInnings)
-            _uiState.value = ScorecardUiState.Content(projectScorecard(fullMatch))
+            val scorecard = projectScorecard(fullMatch)
+            val analytics = MatchAnalyticsProjector.projectAnalytics(fullMatch, eventsMap)
+            _uiState.value = ScorecardUiState.Content(scorecard, analytics)
         }
     }
 
     fun selectInningsTab(index: Int) {
         val current = _uiState.value
-        if (current is ScorecardUiState.Content && index in current.scorecard.innings.indices) {
-            _uiState.value = current.copy(selectedInningsIndex = index)
+        if (current is ScorecardUiState.Content && index in 0..current.scorecard.innings.size) {
+            _uiState.value = current.copy(selectedTabIndex = index)
         }
     }
 
-    private suspend fun replayAllInnings(match: MatchState): List<InningsState> {
+    private suspend fun replayAllInnings(match: MatchState): Pair<List<InningsState>, Map<Int, List<MatchEvent>>> {
         val result = mutableListOf<InningsState>()
-        for (innNum in 1..2) {
+        val eventsMap = mutableMapOf<Int, List<MatchEvent>>()
+        for (innNum in 1..4) {
             val eventsRes = eventStore.getActiveEvents(match.matchId, innNum)
             if (eventsRes !is ScoringResult.Success || eventsRes.value.isEmpty()) break
+            eventsMap[innNum] = eventsRes.value
             val battingTeam = resolveBattingTeam(match, innNum)
-            val prevInnings = result.firstOrNull()
-            val derived = ScoringEngine.deriveInningsState(eventsRes.value, match.rules, battingTeam, prevInnings)
-            if (derived is ScoringResult.Success) {
-                result.add(derived.value)
+            val prevInnings = when (innNum) {
+                2 -> result.firstOrNull { it.inningsNumber == 1 }
+                4 -> result.firstOrNull { it.inningsNumber == 3 }
+                else -> null
             }
+            val derived = ScoringEngine.deriveInningsState(eventsRes.value, match.rules, battingTeam, prevInnings)
+            if (derived is ScoringResult.Success) result.add(derived.value)
         }
-        return result
+        return result to eventsMap
     }
 
-    private fun resolveBattingTeam(match: MatchState, inningsNumber: Int) =
-        if (inningsNumber == 1) {
-            if (match.tossResult.electedToBat) match.teamA else match.teamB
-        } else {
-            if (match.tossResult.electedToBat) match.teamB else match.teamA
+    private fun resolveBattingTeam(match: MatchState, inningsNumber: Int): TeamRoster {
+        val inn1Bat = if (match.tossResult.electedToBat) match.teamA else match.teamB
+        val inn2Bat = if (match.tossResult.electedToBat) match.teamB else match.teamA
+        return when (inningsNumber) {
+            1, 4 -> inn1Bat
+            else -> inn2Bat
         }
+    }
 }

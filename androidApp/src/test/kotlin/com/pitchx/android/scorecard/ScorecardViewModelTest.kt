@@ -82,5 +82,19 @@ class ScorecardViewModelTest {
 
         vm.selectInningsTab(1)
         assertEquals(1, (vm.uiState.value as ScorecardUiState.Content).selectedInningsIndex)
+        assertFalse((vm.uiState.value as ScorecardUiState.Content).isChartsSelected)
+
+        // Verify analytics projection (FoW, Partnerships, Manhattan, Worm, MVP) and Charts tab selection
+        val inn1An = state.analytics.inningsAnalytics[0]
+        assertEquals(1, inn1An.fallOfWickets.size)
+        assertEquals("Rohit", inn1An.fallOfWickets[0].dismissedBatterName)
+        assertEquals(1, inn1An.partnerships.size)
+        assertEquals(4, inn1An.partnerships[0].totalRuns)
+        assertEquals(1, inn1An.manhattan.size)
+        assertEquals(1, inn1An.worm.size)
+        assertNotNull(state.analytics.mvp)
+
+        vm.selectInningsTab(2) // Charts tab (index == scorecard.innings.size)
+        assertTrue((vm.uiState.value as ScorecardUiState.Content).isChartsSelected)
     }
 }
