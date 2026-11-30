@@ -14,7 +14,8 @@ data class MatchRules(
     val allowLastManStanding: Boolean = false,
     val runsDeductedOnWicket: Int = 0,
     val rebowlWide: Boolean = true,
-    val rebowlNoBall: Boolean = true
+    val rebowlNoBall: Boolean = true,
+    val preset: MatchPreset? = null
 ) {
     init {
         require(ballsPerOver > 0) { "Balls per over must be positive" }
@@ -33,6 +34,12 @@ data class MatchRules(
         allOutWickets = 2.coerceAtMost(playersPerSide),
         maxOversPerBowler = 1
     )
+
+    fun resolvedPreset(): MatchPreset = preset ?: when {
+        allowLastManStanding || ballsPerOver == 5 || runsDeductedOnWicket > 0 -> MatchPreset.BOX
+        maxOvers == 10 && !hasFreeHitOnNoBall -> MatchPreset.TENNIS
+        else -> MatchPreset.LEATHER
+    }
 
     companion object {
         val STANDARD_LEATHER_BALL = MatchRules(

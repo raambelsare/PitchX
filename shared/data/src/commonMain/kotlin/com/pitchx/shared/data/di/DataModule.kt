@@ -13,6 +13,7 @@ import com.pitchx.shared.data.repository.EventStoreImpl
 import com.pitchx.shared.data.repository.MatchRepositoryImpl
 import com.pitchx.shared.data.repository.MatchScoringRepositoryImpl
 import com.pitchx.shared.data.repository.PlayerRepositoryImpl
+import com.pitchx.shared.data.repository.TournamentRepositoryImpl
 import com.pitchx.shared.data.sync.MatchSyncEngine
 import com.pitchx.shared.domain.repository.AuthRepository
 import com.pitchx.shared.domain.repository.EventStore
@@ -20,6 +21,7 @@ import com.pitchx.shared.domain.repository.MatchRepository
 import com.pitchx.shared.domain.repository.MatchScoringRepository
 import com.pitchx.shared.domain.repository.MatchSyncRepository
 import com.pitchx.shared.domain.repository.PlayerRepository
+import com.pitchx.shared.domain.repository.TournamentRepository
 import com.pitchx.shared.domain.util.DefaultTimeProvider
 import com.pitchx.shared.domain.util.IdGenerator
 import com.pitchx.shared.domain.util.TimeProvider
@@ -91,6 +93,17 @@ val dataModule = module {
             sessionStorage = get(),
             timeProvider = get(),
             dispatcherProvider = get()
+        )
+    }
+
+    single<TournamentRepository> {
+        TournamentRepositoryImpl(
+            database = get(),
+            matchScoringRepository = get(),
+            eventStore = get(),
+            idGenerator = get(),
+            timeProvider = get(),
+            dispatchers = get()
         )
     }
 }

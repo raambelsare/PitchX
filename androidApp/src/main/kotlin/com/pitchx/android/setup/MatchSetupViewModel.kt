@@ -9,6 +9,7 @@ import com.pitchx.shared.domain.engine.TossWinnerSide
 import com.pitchx.shared.domain.model.scoring.*
 import com.pitchx.shared.domain.repository.MatchScoringRepository
 import com.pitchx.shared.domain.repository.PlayerRepository
+import com.pitchx.shared.domain.repository.TournamentRepository
 import com.pitchx.shared.domain.util.IdGenerator
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -19,7 +20,8 @@ class MatchSetupViewModel(
     private val matchScoringRepository: MatchScoringRepository,
     private val playerRepository: PlayerRepository,
     private val idGenerator: IdGenerator,
-    private val coroutineScope: kotlinx.coroutines.CoroutineScope? = null
+    private val coroutineScope: kotlinx.coroutines.CoroutineScope? = null,
+    private val tournamentRepository: TournamentRepository? = null
 ) : ViewModel() {
 
     private val scope get() = coroutineScope ?: viewModelScope
@@ -29,8 +31,25 @@ class MatchSetupViewModel(
     private val _createdMatchId = MutableSharedFlow<String>(extraBufferCapacity = 1)
     val createdMatchId: SharedFlow<String> = _createdMatchId.asSharedFlow()
 
+    private var linkedTournamentId: String? = null
+    private var linkedFixtureId: String? = null
+
     init {
         loadExistingPlayers()
+    }
+
+    fun prefillFromTournament(
+        tournamentId: String,
+        fixtureId: String,
+        teamA: String,
+        teamB: String,
+        preset: MatchPreset
+    ) {
+        if (linkedFixtureId == fixtureId) return
+        linkedTournamentId = tournamentId
+        linkedFixtureId = fixtureId
+        applyPreset(preset)
+        updateDraft { it.copy(teamAName = teamA, teamBName = teamB) }
     }
 
     fun onIntent(intent: MatchSetupIntent) {
@@ -148,7 +167,8 @@ class MatchSetupViewModel(
                 allowLastManStanding = draft.allowLastManStanding,
                 runsDeductedOnWicket = draft.runsDeductedOnWicket.toIntOrNull() ?: 0,
                 rebowlWide = draft.rebowlWide,
-                rebowlNoBall = draft.rebowlNoBall
+                rebowlNoBall = draft.rebowlNoBall,
+                preset = draft.preset
             )
             val teamA = TeamRoster.fromPlayers("team_a", draft.teamAName.trim(), playersA)
             val teamB = TeamRoster.fromPlayers("team_b", draft.teamBName.trim(), playersB)
@@ -159,6 +179,11 @@ class MatchSetupViewModel(
             if (saveRes is ScoringResult.Failure) {
                 _uiState.update { it.copy(isSubmitting = false, submissionError = "Failed to save match") }
                 return@launch
+            }
+            val tId = linkedTournamentId
+            val fId = linkedFixtureId
+            if (tId != null && fId != null) {
+                tournamentRepository?.linkFixtureToMatch(fId, tId, matchId)
             }
             savedStateHandle.remove<String>(DRAFT_KEY)
             _uiState.update { it.copy(isSubmitting = false) }

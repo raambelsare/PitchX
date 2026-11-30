@@ -4,9 +4,14 @@ import com.pitchx.android.BuildConfig
 import com.pitchx.android.auth.AndroidSessionStorage
 import com.pitchx.android.auth.AuthViewModel
 import com.pitchx.android.matches.MatchListViewModel
+import com.pitchx.android.players.PlayerProfileViewModel
+import com.pitchx.android.players.PlayersDirectoryViewModel
 import com.pitchx.android.scorecard.ScorecardViewModel
 import com.pitchx.android.scoring.ScoringViewModel
 import com.pitchx.android.setup.MatchSetupViewModel
+import com.pitchx.android.tournament.CreateTournamentViewModel
+import com.pitchx.android.tournament.TournamentDetailViewModel
+import com.pitchx.android.tournament.TournamentListViewModel
 import com.pitchx.shared.core.config.SupabaseConfig
 import com.pitchx.shared.data.auth.SessionStorage
 import org.koin.android.ext.koin.androidContext
@@ -24,7 +29,12 @@ val androidAppModule = module {
 
     viewModel { AuthViewModel(get(), get()) }
     viewModel { MatchListViewModel(get(), authRepository = get(), matchSyncRepository = get()) }
-    viewModel { MatchSetupViewModel(get(), get(), get(), get()) }
+    viewModel { MatchSetupViewModel(get(), get(), get(), get(), tournamentRepository = get()) }
     viewModel { ScoringViewModel(get(), get()) }
     viewModel { ScorecardViewModel(get(), get(), matchSyncRepository = get()) }
+    viewModel { PlayerProfileViewModel(get(), get()) }
+    viewModel { PlayersDirectoryViewModel(get()) }
+    viewModel { TournamentListViewModel(get()) }
+    viewModel { CreateTournamentViewModel(get()) }
+    viewModel { TournamentDetailViewModel(get()) }
 }

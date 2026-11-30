@@ -1,0 +1,24 @@
+-- PitchX Migration 4.sqm: Tournaments and fixtures
+CREATE TABLE tournament_record (
+    id TEXT NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL,
+    format TEXT NOT NULL,
+    preset TEXT NOT NULL,
+    teams_json TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+);
+
+CREATE TABLE tournament_fixture_record (
+    id TEXT NOT NULL PRIMARY KEY,
+    tournament_id TEXT NOT NULL,
+    round_number INTEGER NOT NULL,
+    team_a_name TEXT NOT NULL,
+    team_b_name TEXT NOT NULL,
+    match_id TEXT,
+    FOREIGN KEY(tournament_id) REFERENCES tournament_record(id) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_fixture_tournament_id ON tournament_fixture_record(tournament_id);
+
+ALTER TABLE match_record ADD COLUMN tournament_id TEXT;
+CREATE INDEX idx_match_tournament_id ON match_record(tournament_id);

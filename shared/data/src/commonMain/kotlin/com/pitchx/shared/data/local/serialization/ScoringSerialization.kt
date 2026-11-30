@@ -31,7 +31,8 @@ data class MatchRulesDto(
     val allowLastManStanding: Boolean = false,
     val runsDeductedOnWicket: Int = 0,
     val rebowlWide: Boolean = true,
-    val rebowlNoBall: Boolean = true
+    val rebowlNoBall: Boolean = true,
+    val preset: String? = null
 ) {
     fun toDomain(): MatchRules = MatchRules(
         maxOvers = maxOvers,
@@ -47,7 +48,8 @@ data class MatchRulesDto(
         allowLastManStanding = allowLastManStanding,
         runsDeductedOnWicket = runsDeductedOnWicket,
         rebowlWide = rebowlWide,
-        rebowlNoBall = rebowlNoBall
+        rebowlNoBall = rebowlNoBall,
+        preset = preset?.let { runCatching { MatchPreset.valueOf(it) }.getOrNull() }
     )
 
     companion object {
@@ -65,7 +67,8 @@ data class MatchRulesDto(
             allowLastManStanding = rules.allowLastManStanding,
             runsDeductedOnWicket = rules.runsDeductedOnWicket,
             rebowlWide = rules.rebowlWide,
-            rebowlNoBall = rules.rebowlNoBall
+            rebowlNoBall = rules.rebowlNoBall,
+            preset = rules.preset?.name
         )
     }
 }

@@ -40,11 +40,13 @@ fun MatchListScreen(
     onSyncNow: () -> Unit = {},
     onOpenWatchDialog: () -> Unit = {},
     onDismissWatchDialog: () -> Unit = {},
-    onWatchPublicMatch: (String) -> Unit = {}
+    onWatchPublicMatch: (String) -> Unit = {},
+    onOpenTournaments: () -> Unit = {},
+    onOpenPlayers: () -> Unit = {}
 ) {
     Scaffold(
         containerColor = PitchXColors.PitchXDarkBg,
-        topBar = { MatchListTopBar(authState, onOpenAuth, onOpenWatchDialog, onCreateMatch) },
+        topBar = { MatchListTopBar(authState, onOpenTournaments, onOpenPlayers, onOpenAuth, onOpenWatchDialog) },
         floatingActionButton = {
             FloatingActionButton(
                 onClick = onCreateMatch,
@@ -114,9 +116,10 @@ private fun MatchListBody(
 @Composable
 private fun MatchListTopBar(
     authState: AuthState,
+    onOpenTournaments: () -> Unit,
+    onOpenPlayers: () -> Unit,
     onOpenAuth: () -> Unit,
-    onOpenWatchDialog: () -> Unit,
-    onCreateMatch: () -> Unit
+    onOpenWatchDialog: () -> Unit
 ) {
     val authLabel = when (authState) {
         is AuthState.SignedIn -> "Account"
@@ -127,9 +130,18 @@ private fun MatchListTopBar(
         title = { Text("PitchX", color = PitchXColors.PitchXTextPrimary, fontWeight = FontWeight.ExtraBold) },
         colors = TopAppBarDefaults.topAppBarColors(containerColor = PitchXColors.PitchXCardBg),
         actions = {
-            TextButton(onClick = onOpenWatchDialog) { Text("Watch", color = PitchXColors.PitchXTextPrimary, fontSize = 12.sp) }
-            TextButton(onClick = onOpenAuth) { Text(authLabel, color = PitchXColors.PitchXTextSecondary, fontSize = 12.sp) }
-            TextButton(onClick = onCreateMatch) { Text("NEW", color = PitchXColors.PitchXNeonGreen, fontWeight = FontWeight.Bold) }
+            TextButton(onClick = onOpenTournaments, contentPadding = PaddingValues(horizontal = 6.dp)) {
+                Text("Cups", color = PitchXColors.PitchXNeonGreen, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
+            TextButton(onClick = onOpenPlayers, contentPadding = PaddingValues(horizontal = 6.dp)) {
+                Text("Players", color = PitchXColors.PitchXTextPrimary, fontSize = 12.sp)
+            }
+            TextButton(onClick = onOpenWatchDialog, contentPadding = PaddingValues(horizontal = 6.dp)) {
+                Text("Watch", color = PitchXColors.PitchXTextPrimary, fontSize = 12.sp)
+            }
+            TextButton(onClick = onOpenAuth, contentPadding = PaddingValues(horizontal = 6.dp)) {
+                Text(authLabel, color = PitchXColors.PitchXTextSecondary, fontSize = 12.sp)
+            }
         }
     )
 }

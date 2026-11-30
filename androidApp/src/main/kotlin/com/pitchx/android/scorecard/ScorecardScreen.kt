@@ -22,7 +22,8 @@ fun ScorecardScreen(
     uiState: ScorecardUiState,
     onSelectTab: (Int) -> Unit,
     onBack: () -> Unit,
-    onTogglePublic: () -> Unit = {}
+    onTogglePublic: () -> Unit = {},
+    onPlayerClick: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
@@ -50,7 +51,7 @@ fun ScorecardScreen(
             )
         }
     ) { padding ->
-        ScorecardScreenContent(uiState, onSelectTab, onTogglePublic, Modifier.fillMaxSize().padding(padding))
+        ScorecardScreenContent(uiState, onSelectTab, onTogglePublic, onPlayerClick, Modifier.fillMaxSize().padding(padding))
     }
 }
 
@@ -92,19 +93,25 @@ private fun ScorecardScreenContent(
     uiState: ScorecardUiState,
     onSelectTab: (Int) -> Unit,
     onTogglePublic: () -> Unit,
+    onPlayerClick: (String) -> Unit,
     modifier: Modifier
 ) {
     Box(modifier = modifier) {
         when (uiState) {
             ScorecardUiState.Loading -> CircularProgressIndicator(modifier = Modifier.align(Alignment.Center), color = PitchXColors.PitchXNeonGreen)
             is ScorecardUiState.Error -> Text(uiState.message, color = PitchXColors.PitchXAccentRed, modifier = Modifier.align(Alignment.Center).padding(16.dp))
-            is ScorecardUiState.Content -> ScorecardBody(uiState, onSelectTab, onTogglePublic)
+            is ScorecardUiState.Content -> ScorecardBody(uiState, onSelectTab, onTogglePublic, onPlayerClick)
         }
     }
 }
 
 @Composable
-private fun ScorecardBody(state: ScorecardUiState.Content, onSelectTab: (Int) -> Unit, onTogglePublic: () -> Unit) {
+private fun ScorecardBody(
+    state: ScorecardUiState.Content,
+    onSelectTab: (Int) -> Unit,
+    onTogglePublic: () -> Unit,
+    onPlayerClick: (String) -> Unit
+) {
     val scorecard = state.scorecard
     Column(modifier = Modifier.fillMaxSize()) {
         SpectatorOrPublicBar(state.isReadOnly, state.isPublic, onTogglePublic)
@@ -125,25 +132,25 @@ private fun ScorecardBody(state: ScorecardUiState.Content, onSelectTab: (Int) ->
         if (state.isChartsSelected) {
             ChartsTabBody(state.analytics.inningsAnalytics)
         } else {
-            InningsTabBody(state)
+            InningsTabBody(state, onPlayerClick)
         }
     }
 }
 
 @Composable
-private fun InningsTabBody(state: ScorecardUiState.Content) {
+private fun InningsTabBody(state: ScorecardUiState.Content, onPlayerClick: (String) -> Unit) {
     val activeInnings = state.scorecard.innings.getOrNull(state.selectedInningsIndex) ?: return
     val activeAnalytics = state.analytics.inningsAnalytics.getOrNull(state.selectedInningsIndex)
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        ScorecardBattingCard(activeInnings)
+        ScorecardBattingCard(activeInnings, onPlayerClick)
         activeAnalytics?.let {
             FallOfWicketsCard(it.fallOfWickets)
             PartnershipsCard(it.partnerships)
         }
-        ScorecardBowlingCard(activeInnings)
+        ScorecardBowlingCard(activeInnings, onPlayerClick)
     }
 }
 

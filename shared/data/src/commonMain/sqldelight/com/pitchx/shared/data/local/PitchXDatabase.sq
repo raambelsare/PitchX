@@ -149,3 +149,38 @@ INSERT OR IGNORE INTO match_event_record(
     id, match_id, innings_number, sequence_number, timestamp_epoch_ms,
     event_type, event_payload_json, is_voided, voided_by_event_id, synced_at
 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+-- Tournament & Career Stats queries (v5)
+selectAllTournaments:
+SELECT * FROM tournament_record ORDER BY created_at DESC;
+
+selectTournamentById:
+SELECT * FROM tournament_record WHERE id = ?;
+
+insertTournament:
+INSERT INTO tournament_record(id, name, format, preset, teams_json, created_at)
+VALUES (?, ?, ?, ?, ?, ?);
+
+deleteTournamentById:
+DELETE FROM tournament_record WHERE id = ?;
+
+selectFixturesForTournament:
+SELECT * FROM tournament_fixture_record
+WHERE tournament_id = ?
+ORDER BY round_number ASC, rowid ASC;
+
+insertTournamentFixture:
+INSERT INTO tournament_fixture_record(id, tournament_id, round_number, team_a_name, team_b_name, match_id)
+VALUES (?, ?, ?, ?, ?, ?);
+
+linkFixtureToMatch:
+UPDATE tournament_fixture_record SET match_id = ? WHERE id = ?;
+
+updateMatchTournamentId:
+UPDATE match_record SET tournament_id = ? WHERE id = ?;
+
+selectCompletedMatchIds:
+SELECT id FROM match_record WHERE match_status = 'COMPLETED' ORDER BY created_at DESC;
+
+selectMatchIdsForTournament:
+SELECT id FROM match_record WHERE tournament_id = ? ORDER BY created_at ASC;

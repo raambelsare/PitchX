@@ -1,5 +1,6 @@
 package com.pitchx.android.scorecard
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -18,7 +19,7 @@ import com.pitchx.shared.domain.engine.ScorecardBowlerRow
 import kotlin.math.round
 
 @Composable
-fun ScorecardBattingCard(innings: InningsScorecardUiModel) {
+fun ScorecardBattingCard(innings: InningsScorecardUiModel, onPlayerClick: (String) -> Unit = {}) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = PitchXColors.PitchXCardBg),
@@ -28,7 +29,7 @@ fun ScorecardBattingCard(innings: InningsScorecardUiModel) {
             BattingHeaderRow()
             Spacer(modifier = Modifier.height(8.dp))
             innings.batters.filter { it.status != BatterStatus.DID_NOT_BAT }.forEach { row ->
-                BattingBatterRow(row)
+                BattingBatterRow(row, onPlayerClick)
                 HorizontalDivider(color = PitchXColors.PitchXDivider, modifier = Modifier.padding(vertical = 6.dp))
             }
             ExtrasAndTotalSection(innings)
@@ -57,8 +58,11 @@ private fun BattingHeaderRow() {
 }
 
 @Composable
-private fun BattingBatterRow(row: ScorecardBatterRow) {
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+private fun BattingBatterRow(row: ScorecardBatterRow, onPlayerClick: (String) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().clickable { onPlayerClick(row.playerId) },
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         Column(modifier = Modifier.weight(2.6f)) {
             val nameColor = if (row.status == BatterStatus.NOT_OUT) PitchXColors.PitchXNeonGreen else PitchXColors.PitchXTextPrimary
             Text(row.name, color = nameColor, fontSize = 13.sp, fontWeight = FontWeight.Bold)
@@ -90,7 +94,7 @@ private fun ExtrasAndTotalSection(innings: InningsScorecardUiModel) {
 }
 
 @Composable
-fun ScorecardBowlingCard(innings: InningsScorecardUiModel) {
+fun ScorecardBowlingCard(innings: InningsScorecardUiModel, onPlayerClick: (String) -> Unit = {}) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = PitchXColors.PitchXCardBg),
@@ -100,7 +104,7 @@ fun ScorecardBowlingCard(innings: InningsScorecardUiModel) {
             BowlingHeaderRow()
             Spacer(modifier = Modifier.height(8.dp))
             innings.bowlers.forEach { row ->
-                BowlingRow(row)
+                BowlingRow(row, onPlayerClick)
                 HorizontalDivider(color = PitchXColors.PitchXDivider, modifier = Modifier.padding(vertical = 6.dp))
             }
         }
@@ -120,8 +124,11 @@ private fun BowlingHeaderRow() {
 }
 
 @Composable
-private fun BowlingRow(row: ScorecardBowlerRow) {
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+private fun BowlingRow(row: ScorecardBowlerRow, onPlayerClick: (String) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().clickable { onPlayerClick(row.playerId) },
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         Text(row.name, color = PitchXColors.PitchXTextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(2.6f))
         Text(row.overs, color = PitchXColors.PitchXTextSecondary, fontSize = 13.sp, modifier = Modifier.weight(0.8f), textAlign = TextAlign.End)
         Text("${row.maidens}", color = PitchXColors.PitchXTextSecondary, fontSize = 13.sp, modifier = Modifier.weight(0.8f), textAlign = TextAlign.End)
