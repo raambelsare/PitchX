@@ -15,10 +15,22 @@ kotlin {
         withHostTest {}
     }
 
+    listOf(
+        iosArm64(),
+        iosSimulatorArm64()
+    ).forEach { target ->
+        target.binaries.framework {
+            baseName = "PitchXShared"
+            isStatic = true
+            export(project(":shared:core"))
+            export(project(":shared:domain"))
+        }
+    }
+
     sourceSets {
         commonMain.dependencies {
-            implementation(project(":shared:core"))
-            implementation(project(":shared:domain"))
+            api(project(":shared:core"))
+            api(project(":shared:domain"))
             implementation(libs.kotlinx.serialization.json)
             implementation(libs.ktor.client.core)
             implementation(libs.ktor.client.content.negotiation)
@@ -40,6 +52,11 @@ kotlin {
             implementation(libs.sqldelight.driver.android)
             implementation(libs.ktor.client.okhttp)
             implementation(libs.koin.android)
+        }
+
+        iosMain.dependencies {
+            implementation(libs.sqldelight.driver.native)
+            implementation(libs.ktor.client.darwin)
         }
     }
 }
