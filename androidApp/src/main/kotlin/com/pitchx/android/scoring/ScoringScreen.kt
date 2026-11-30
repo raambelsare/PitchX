@@ -25,7 +25,8 @@ val PitchXKeypadBg = PitchXColors.PitchXKeypadBg
 fun ScoringScreen(
     uiState: ScoringUiState,
     onIntent: (ScoringIntent) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenScorecard: () -> Unit = {}
 ) {
     Box(
         modifier = modifier
@@ -44,7 +45,7 @@ fun ScoringScreen(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
-                ScoreboardHeader(uiState, onIntent)
+                ScoreboardHeader(uiState, onIntent, onOpenScorecard)
                 BattersAndBowlerSection(uiState)
                 CurrentOverStrip(uiState)
                 ScoringKeypad(

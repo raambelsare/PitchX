@@ -21,7 +21,7 @@ import com.pitchx.shared.domain.model.scoring.MatchStatus
 fun MatchListScreen(
     uiState: MatchListUiState,
     onCreateMatch: () -> Unit,
-    onOpenMatch: (String) -> Unit,
+    onOpenMatch: (String, MatchStatus) -> Unit,
     onRequestDelete: (String, String) -> Unit,
     onConfirmDelete: () -> Unit,
     onDismissDelete: () -> Unit,
@@ -99,7 +99,7 @@ private fun MatchListErrorState(message: String, onRetry: () -> Unit, modifier: 
 @Composable
 private fun MatchListContent(
     matches: List<MatchSummaryUiModel>,
-    onOpenMatch: (String) -> Unit,
+    onOpenMatch: (String, MatchStatus) -> Unit,
     onRequestDelete: (String, String) -> Unit
 ) {
     LazyColumn(
@@ -108,7 +108,7 @@ private fun MatchListContent(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         items(matches, key = { it.matchId }) { item ->
-            MatchSummaryCard(item, { onOpenMatch(item.matchId) }, { onRequestDelete(item.matchId, item.title) })
+            MatchSummaryCard(item, { onOpenMatch(item.matchId, item.status) }, { onRequestDelete(item.matchId, item.title) })
         }
     }
 }

@@ -103,7 +103,7 @@ class MatchListViewModel(
         val actionLabel = when (summary.status) {
             MatchStatus.NOT_STARTED -> "Start"
             MatchStatus.IN_PROGRESS -> "Resume"
-            MatchStatus.COMPLETED -> "View"
+            MatchStatus.COMPLETED -> "View Scorecard"
         }
         return MatchSummaryUiModel(
             matchId = summary.matchId,

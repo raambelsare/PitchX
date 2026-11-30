@@ -180,13 +180,15 @@ data class DismissalDetailsDto(
     val dismissedBatterId: String,
     val type: String,
     val assistedById: String? = null,
-    val dismissedAtEnd: String
+    val dismissedAtEnd: String,
+    val bowlerId: String? = null
 ) {
     fun toDomain(): DismissalDetails = DismissalDetails(
         dismissedBatterId = dismissedBatterId,
         type = WicketType.valueOf(type),
         assistedById = assistedById,
-        dismissedAtEnd = PitchEnd.valueOf(dismissedAtEnd)
+        dismissedAtEnd = PitchEnd.valueOf(dismissedAtEnd),
+        bowlerId = bowlerId
     )
 
     companion object {
@@ -194,7 +196,8 @@ data class DismissalDetailsDto(
             dismissedBatterId = details.dismissedBatterId,
             type = details.type.name,
             assistedById = details.assistedById,
-            dismissedAtEnd = details.dismissedAtEnd.name
+            dismissedAtEnd = details.dismissedAtEnd.name,
+            bowlerId = details.bowlerId
         )
     }
 }

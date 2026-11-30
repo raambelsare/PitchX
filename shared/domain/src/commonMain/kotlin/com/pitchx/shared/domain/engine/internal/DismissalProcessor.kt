@@ -116,6 +116,9 @@ internal object DismissalProcessor {
     ): DismissalOutcomeResult {
         val newWickets = state.wicketsFallen + 1
         val isBowlerWicket = isDismissalCreditedToBowler(dismissal.type)
+        val attributedDismissal = dismissal.copy(
+            bowlerId = dismissal.bowlerId ?: if (isBowlerWicket) state.currentBowlerId else null
+        )
 
         val updatedFow = state.fallOfWickets + FallOfWicket(
             wicketNumber = newWickets,
@@ -137,11 +140,11 @@ internal object DismissalProcessor {
                     ballsFaced = it.ballsFaced + (if (attribution.isBallFaced) 1 else 0),
                     fours = it.fours + (if (attribution.batterRunsAdded == rules.fourBoundaryRuns) 1 else 0),
                     sixes = it.sixes + (if (attribution.batterRunsAdded == rules.sixBoundaryRuns) 1 else 0),
-                    dismissal = dismissal,
+                    dismissal = attributedDismissal,
                     isNotOut = false
                 )
             } else {
-                it.copy(dismissal = dismissal, isNotOut = false)
+                it.copy(dismissal = attributedDismissal, isNotOut = false)
             }
         }
         updatedCards[dismissal.dismissedBatterId] = dismissedCard

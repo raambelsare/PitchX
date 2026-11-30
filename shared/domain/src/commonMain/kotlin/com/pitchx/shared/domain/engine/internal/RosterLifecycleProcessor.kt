@@ -118,7 +118,7 @@ internal object RosterLifecycleProcessor {
         }
 
         val card = state.batterScorecards[event.batterId] ?: BatterScorecard(playerId = event.batterId)
-        val updatedCard = card.copy(isNotOut = !event.isOut)
+        val updatedCard = card.copy(isNotOut = !event.isOut, isRetired = true)
         val updatedCards = state.batterScorecards + (event.batterId to updatedCard)
 
         val nextWickets = if (event.isOut) state.wicketsFallen + 1 else state.wicketsFallen

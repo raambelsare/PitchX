@@ -20,7 +20,8 @@ data class BatterScorecard(
     val fours: Int = 0,
     val sixes: Int = 0,
     val dismissal: DismissalDetails? = null,
-    val isNotOut: Boolean = true
+    val isNotOut: Boolean = true,
+    val isRetired: Boolean = false
 ) {
     val strikeRate: Double
         get() = if (ballsFaced > 0) (runsScored.toDouble() / ballsFaced) * 100.0 else 0.0

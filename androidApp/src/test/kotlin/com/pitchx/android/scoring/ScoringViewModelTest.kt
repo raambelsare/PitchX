@@ -404,4 +404,84 @@ class ScoringViewModelTest {
         assertEquals("Striker End", nbDialog.targetEndLabel)
         assertTrue(nbDialog.canUndoLastBall)
     }
+
+    @Test
+    fun undoAcrossInningsBoundaryRevertsToEndOfFirstInnings() = runTest {
+        val oneOverRules = MatchRules(maxOvers = 1, ballsPerOver = 6, playersPerSide = 11, allOutWickets = 10)
+        val vm = createViewModel(this, rules = oneOverRules)
+        vm.processIntent(ScoringIntent.LoadMatch("match_t20_1"))
+        testScheduler.advanceUntilIdle()
+        vm.processIntent(ScoringIntent.SubmitOpeners("player_ind_1", "player_ind_2"))
+        testScheduler.advanceUntilIdle()
+        vm.processIntent(ScoringIntent.SubmitBowlerSelection("player_aus_1"))
+        testScheduler.advanceUntilIdle()
+
+        repeat(6) {
+            vm.processIntent(ScoringIntent.RecordRuns(1))
+            testScheduler.advanceUntilIdle()
+        }
+
+        // Start 2nd innings and submit openers (0 deliveries bowled)
+        vm.processIntent(ScoringIntent.StartSecondInnings)
+        testScheduler.advanceUntilIdle()
+        vm.processIntent(ScoringIntent.SubmitOpeners("player_aus_1", "player_aus_2"))
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(2, vm.uiState.value.inningsNumber)
+        assertTrue(vm.uiState.value.canUndo)
+
+        // Undo across innings boundary -> reverts to end of 1st innings
+        vm.processIntent(ScoringIntent.UndoLastAction)
+        testScheduler.advanceUntilIdle()
+
+        val reverted = vm.uiState.value
+        assertEquals(1, reverted.inningsNumber)
+        assertEquals(6, reverted.totalRuns)
+        assertEquals("1.0", reverted.oversFormatted)
+        assertEquals("1st Innings Complete", reverted.completionSummary?.resultDescription)
+    }
+
+    @Test
+    fun undoMatchWinningBallClearsResultAndRestoresKeypad() = runTest {
+        val shortRules = MatchRules(maxOvers = 5, ballsPerOver = 6, playersPerSide = 11, allOutWickets = 10)
+        val inn1State = InningsState(
+            inningsNumber = 1,
+            battingTeamId = testTeamA.teamId,
+            bowlingTeamId = testTeamB.teamId,
+            currentStrikerId = "player_ind_1",
+            currentNonStrikerId = "player_ind_2",
+            overState = OverState(overNumber = 5, rules = shortRules),
+            currentRuns = 5,
+            isInningsComplete = true,
+            completionReason = InningsEndReason.MAX_OVERS_REACHED
+        )
+        val vm = createViewModel(this, rules = shortRules, inningsList = listOf(inn1State))
+        vm.processIntent(ScoringIntent.LoadMatch("match_t20_1"))
+        testScheduler.advanceUntilIdle()
+        vm.processIntent(ScoringIntent.StartSecondInnings)
+        testScheduler.advanceUntilIdle()
+        vm.processIntent(ScoringIntent.SubmitOpeners("player_aus_1", "player_aus_2"))
+        testScheduler.advanceUntilIdle()
+        vm.processIntent(ScoringIntent.SubmitBowlerSelection("player_ind_1"))
+        testScheduler.advanceUntilIdle()
+
+        // Hit a 6 to win the match!
+        vm.processIntent(ScoringIntent.RecordRuns(6))
+        testScheduler.advanceUntilIdle()
+
+        var state = vm.uiState.value
+        assertNotNull(state.completionSummary)
+        assertEquals("MATCH FINISHED", state.completionSummary?.title)
+        assertFalse(state.isKeypadEnabled)
+        assertTrue(state.canUndo)
+
+        // Undo match-winning ball
+        vm.processIntent(ScoringIntent.UndoLastAction)
+        testScheduler.advanceUntilIdle()
+
+        state = vm.uiState.value
+        assertNull(state.completionSummary)
+        assertEquals(0, state.totalRuns)
+        assertTrue(state.isKeypadEnabled)
+    }
 }

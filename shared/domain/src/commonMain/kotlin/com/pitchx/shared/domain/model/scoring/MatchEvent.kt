@@ -14,7 +14,8 @@ data class DismissalDetails(
     val dismissedBatterId: String,
     val type: WicketType,
     val assistedById: String? = null,
-    val dismissedAtEnd: PitchEnd
+    val dismissedAtEnd: PitchEnd,
+    val bowlerId: String? = null
 )
 
 sealed interface MatchEvent {

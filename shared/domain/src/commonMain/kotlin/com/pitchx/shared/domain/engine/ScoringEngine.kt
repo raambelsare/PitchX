@@ -99,7 +99,7 @@ object ScoringEngine {
         val lastEvent = activeEvents.lastOrNull() ?: return emptyList()
 
         return when (lastEvent) {
-            is MatchEvent.InningsStarted -> emptyList()
+            is MatchEvent.InningsStarted -> if (lastEvent.inningsNumber > 1) listOf(lastEvent.id) else emptyList()
             is MatchEvent.BowlerSelected -> listOf(lastEvent.id)
             is MatchEvent.NewBatter -> listOf(lastEvent.id)
             is MatchEvent.BatterRetired -> listOf(lastEvent.id)

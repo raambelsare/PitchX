@@ -16,7 +16,8 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun ScoreboardHeader(
     uiState: ScoringUiState,
-    onIntent: (ScoringIntent) -> Unit
+    onIntent: (ScoringIntent) -> Unit,
+    onOpenScorecard: () -> Unit = {}
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -35,19 +36,24 @@ fun ScoreboardHeader(
                     fontWeight = FontWeight.Bold,
                     color = Color.LightGray
                 )
-                if (uiState.isFreeHitActive) {
-                    Surface(
-                        color = Color(0x3300E676),
-                        shape = RoundedCornerShape(12.dp),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, PitchXNeonGreen)
-                    ) {
-                        Text(
-                            text = "FREE HIT",
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                            color = PitchXNeonGreen,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.ExtraBold
-                        )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (uiState.isFreeHitActive) {
+                        Surface(
+                            color = Color(0x3300E676),
+                            shape = RoundedCornerShape(12.dp),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, PitchXNeonGreen)
+                        ) {
+                            Text(
+                                text = "FREE HIT",
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                color = PitchXNeonGreen,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        }
+                    }
+                    TextButton(onClick = onOpenScorecard, contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)) {
+                        Text("SCORECARD", color = PitchXNeonGreen, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -120,6 +126,11 @@ fun ScoreboardHeader(
                                 colors = ButtonDefaults.buttonColors(containerColor = PitchXNeonGreen)
                             ) {
                                 Text("Start 2nd Innings", color = Color.Black, fontWeight = FontWeight.Bold)
+                            }
+                        } else {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            OutlinedButton(onClick = onOpenScorecard) {
+                                Text("View Full Scorecard", color = PitchXNeonGreen, fontWeight = FontWeight.Bold)
                             }
                         }
                     }

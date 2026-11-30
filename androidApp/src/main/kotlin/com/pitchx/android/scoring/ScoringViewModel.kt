@@ -137,7 +137,7 @@ class ScoringViewModel(
         val derivedMatchRes = ScoringEngine.deriveMatchResult(match.copy(inningsList = updatedInningsList))
         val updatedMatch = match.copy(
             inningsList = updatedInningsList,
-            matchResult = derivedMatchRes ?: match.matchResult
+            matchResult = if (inningsNumber >= 2) derivedMatchRes else null
         )
         currentMatchState = updatedMatch
 
@@ -243,11 +243,17 @@ class ScoringViewModel(
     private suspend fun undoLastAction() {
         val match = currentMatchState ?: return
         val innings = currentInningsState ?: return
+        val isUndoingSecondInningsStart = innings.inningsNumber > 1 &&
+            activeEvents.size == 1 && activeEvents.first() is MatchEvent.InningsStarted
         val res = ScoringLifecycleHandler.undoLastAction(match, innings.inningsNumber, eventStore, activeEvents)
         if (res is ScoringResult.Failure) {
             _uiState.update { it.copy(errorMessage = "Undo failed: ${res.error}") }
             return
         }
-        refreshInnings(match, innings.inningsNumber)
+        if (isUndoingSecondInningsStart) {
+            loadMatch(match.matchId)
+        } else {
+            refreshInnings(match, innings.inningsNumber)
+        }
     }
 }
