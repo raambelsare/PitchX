@@ -14,22 +14,27 @@ enum class AuthProvider {
 data class AuthUser(
     val id: String,
     val email: String? = null,
+    val displayName: String? = null,
     val phoneNumber: String? = null,
-    val provider: AuthProvider
+    val provider: AuthProvider = AuthProvider.EMAIL_PASSWORD
 )
 
+sealed interface AuthState {
+    data object SignedOut : AuthState
+    data class SignedIn(val user: AuthUser) : AuthState
+    data object OfflineGuest : AuthState
+}
+
 interface AuthRepository {
-    fun observeAuthState(): Flow<AuthUser?>
+    fun observeAuthState(): Flow<AuthState>
     suspend fun getCurrentUser(): AuthUser?
 
-    suspend fun signInWithEmailPassword(email: String, password: String): PitchXResult<AuthUser>
-    suspend fun signUpWithEmailPassword(email: String, password: String): PitchXResult<AuthUser>
+    suspend fun continueAsOfflineGuest(): PitchXResult<Unit>
+    suspend fun signInWithEmail(email: String, password: String): PitchXResult<AuthUser>
+    suspend fun signUpWithEmail(email: String, password: String): PitchXResult<AuthUser>
     suspend fun sendEmailOtp(email: String): PitchXResult<Unit>
     suspend fun verifyEmailOtp(email: String, otp: String): PitchXResult<AuthUser>
-    suspend fun sendPhoneOtp(phone: String): PitchXResult<Unit>
-    suspend fun verifyPhoneOtp(phone: String, otp: String): PitchXResult<AuthUser>
     suspend fun signInWithGoogle(idToken: String): PitchXResult<AuthUser>
     suspend fun signInWithApple(idToken: String, nonce: String): PitchXResult<AuthUser>
     suspend fun signOut(): PitchXResult<Unit>
 }
-

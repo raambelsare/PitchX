@@ -1,15 +1,30 @@
 package com.pitchx.android.di
 
+import com.pitchx.android.BuildConfig
+import com.pitchx.android.auth.AndroidSessionStorage
+import com.pitchx.android.auth.AuthViewModel
 import com.pitchx.android.matches.MatchListViewModel
 import com.pitchx.android.scorecard.ScorecardViewModel
 import com.pitchx.android.scoring.ScoringViewModel
 import com.pitchx.android.setup.MatchSetupViewModel
+import com.pitchx.shared.core.config.SupabaseConfig
+import com.pitchx.shared.data.auth.SessionStorage
+import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
 val androidAppModule = module {
-    viewModel { MatchListViewModel(get()) }
+    single {
+        SupabaseConfig(
+            url = BuildConfig.SUPABASE_URL,
+            anonKey = BuildConfig.SUPABASE_ANON_KEY
+        )
+    }
+    single<SessionStorage> { AndroidSessionStorage(androidContext()) }
+
+    viewModel { AuthViewModel(get(), get()) }
+    viewModel { MatchListViewModel(get(), authRepository = get(), matchSyncRepository = get()) }
     viewModel { MatchSetupViewModel(get(), get(), get(), get()) }
     viewModel { ScoringViewModel(get(), get()) }
-    viewModel { ScorecardViewModel(get(), get()) }
+    viewModel { ScorecardViewModel(get(), get(), matchSyncRepository = get()) }
 }

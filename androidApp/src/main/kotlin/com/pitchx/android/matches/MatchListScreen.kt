@@ -8,6 +8,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -16,6 +20,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pitchx.android.ui.theme.PitchXColors
 import com.pitchx.shared.domain.model.scoring.MatchStatus
+import com.pitchx.shared.domain.repository.AuthState
+import com.pitchx.shared.domain.repository.SyncStatus
 
 @Composable
 fun MatchListScreen(
@@ -25,11 +31,20 @@ fun MatchListScreen(
     onRequestDelete: (String, String) -> Unit,
     onConfirmDelete: () -> Unit,
     onDismissDelete: () -> Unit,
-    onRetry: () -> Unit
+    onRetry: () -> Unit,
+    syncStatus: SyncStatus = SyncStatus(),
+    authState: AuthState = AuthState.SignedOut,
+    syncMessage: String? = null,
+    showWatchDialog: Boolean = false,
+    onOpenAuth: () -> Unit = {},
+    onSyncNow: () -> Unit = {},
+    onOpenWatchDialog: () -> Unit = {},
+    onDismissWatchDialog: () -> Unit = {},
+    onWatchPublicMatch: (String) -> Unit = {}
 ) {
     Scaffold(
         containerColor = PitchXColors.PitchXDarkBg,
-        topBar = { MatchListTopBar(onCreateMatch) },
+        topBar = { MatchListTopBar(authState, onOpenAuth, onOpenWatchDialog, onCreateMatch) },
         floatingActionButton = {
             FloatingActionButton(
                 onClick = onCreateMatch,
@@ -38,35 +53,143 @@ fun MatchListScreen(
             ) { Text("+", fontSize = 24.sp, fontWeight = FontWeight.Bold) }
         }
     ) { padding ->
-        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+        MatchListBody(
+            uiState = uiState,
+            syncStatus = syncStatus,
+            authState = authState,
+            syncMessage = syncMessage,
+            showWatchDialog = showWatchDialog,
+            onCreateMatch = onCreateMatch,
+            onOpenMatch = onOpenMatch,
+            onRequestDelete = onRequestDelete,
+            onConfirmDelete = onConfirmDelete,
+            onDismissDelete = onDismissDelete,
+            onRetry = onRetry,
+            onSyncNow = onSyncNow,
+            onDismissWatchDialog = onDismissWatchDialog,
+            onWatchPublicMatch = onWatchPublicMatch,
+            modifier = Modifier.fillMaxSize().padding(padding)
+        )
+    }
+}
+
+@Composable
+private fun MatchListBody(
+    uiState: MatchListUiState,
+    syncStatus: SyncStatus,
+    authState: AuthState,
+    syncMessage: String?,
+    showWatchDialog: Boolean,
+    onCreateMatch: () -> Unit,
+    onOpenMatch: (String, MatchStatus) -> Unit,
+    onRequestDelete: (String, String) -> Unit,
+    onConfirmDelete: () -> Unit,
+    onDismissDelete: () -> Unit,
+    onRetry: () -> Unit,
+    onSyncNow: () -> Unit,
+    onDismissWatchDialog: () -> Unit,
+    onWatchPublicMatch: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier) {
+        SyncStatusBanner(syncStatus, authState, syncMessage, onSyncNow)
+        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             when (uiState) {
-                MatchListUiState.Loading -> CircularProgressIndicator(
-                    modifier = Modifier.align(Alignment.Center),
-                    color = PitchXColors.PitchXNeonGreen
-                )
+                MatchListUiState.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = PitchXColors.PitchXNeonGreen)
                 MatchListUiState.Empty -> MatchListEmptyState(onCreateMatch, Modifier.align(Alignment.Center))
                 is MatchListUiState.Error -> MatchListErrorState(uiState.message, onRetry, Modifier.align(Alignment.Center))
                 is MatchListUiState.Content -> {
                     MatchListContent(uiState.matches, onOpenMatch, onRequestDelete)
-                    uiState.pendingDelete?.let {
-                        DeleteMatchDialog(it.title, onConfirmDelete, onDismissDelete)
-                    }
+                    uiState.pendingDelete?.let { DeleteMatchDialog(it.title, onConfirmDelete, onDismissDelete) }
+                }
+            }
+        }
+    }
+    if (showWatchDialog) {
+        WatchPublicMatchDialog(onWatchPublicMatch, onDismissWatchDialog)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MatchListTopBar(
+    authState: AuthState,
+    onOpenAuth: () -> Unit,
+    onOpenWatchDialog: () -> Unit,
+    onCreateMatch: () -> Unit
+) {
+    val authLabel = when (authState) {
+        is AuthState.SignedIn -> "Account"
+        AuthState.OfflineGuest -> "Offline"
+        AuthState.SignedOut -> "Sign In"
+    }
+    TopAppBar(
+        title = { Text("PitchX", color = PitchXColors.PitchXTextPrimary, fontWeight = FontWeight.ExtraBold) },
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = PitchXColors.PitchXCardBg),
+        actions = {
+            TextButton(onClick = onOpenWatchDialog) { Text("Watch", color = PitchXColors.PitchXTextPrimary, fontSize = 12.sp) }
+            TextButton(onClick = onOpenAuth) { Text(authLabel, color = PitchXColors.PitchXTextSecondary, fontSize = 12.sp) }
+            TextButton(onClick = onCreateMatch) { Text("NEW", color = PitchXColors.PitchXNeonGreen, fontWeight = FontWeight.Bold) }
+        }
+    )
+}
+
+@Composable
+private fun SyncStatusBanner(
+    syncStatus: SyncStatus,
+    authState: AuthState,
+    syncMessage: String?,
+    onSyncNow: () -> Unit
+) {
+    val label = when {
+        !syncStatus.isConfigured -> "Offline Mode (Local Only)"
+        authState !is AuthState.SignedIn -> "Offline • Sign in to sync"
+        syncStatus.isSyncing -> "Syncing..."
+        syncStatus.totalPending > 0 -> "Pending sync: ${syncStatus.totalPending} items"
+        else -> "Synced"
+    }
+    Surface(color = PitchXColors.PitchXCardBg, modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(label, color = PitchXColors.PitchXTextSecondary, fontSize = 12.sp)
+                syncMessage?.let { Text(it, color = PitchXColors.PitchXNeonGreen, fontSize = 11.sp) }
+            }
+            if (syncStatus.isConfigured && authState is AuthState.SignedIn) {
+                TextButton(onClick = onSyncNow, enabled = !syncStatus.isSyncing) {
+                    Text("Sync Now", color = PitchXColors.PitchXNeonGreen, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun MatchListTopBar(onCreateMatch: () -> Unit) {
-    TopAppBar(
-        title = { Text("PitchX", color = PitchXColors.PitchXTextPrimary, fontWeight = FontWeight.ExtraBold) },
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = PitchXColors.PitchXCardBg),
-        actions = {
-            TextButton(onClick = onCreateMatch) {
-                Text("NEW MATCH", color = PitchXColors.PitchXNeonGreen, fontWeight = FontWeight.Bold)
+private fun WatchPublicMatchDialog(onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
+    var code by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = PitchXColors.PitchXCardBg,
+        title = { Text("Watch Live Match", color = PitchXColors.PitchXTextPrimary, fontWeight = FontWeight.Bold) },
+        text = {
+            OutlinedTextField(
+                value = code,
+                onValueChange = { code = it },
+                label = { Text("Match ID / Spectator Code") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = { if (code.isNotBlank()) onConfirm(code) }) {
+                Text("Watch", color = PitchXColors.PitchXNeonGreen, fontWeight = FontWeight.Bold)
             }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel", color = PitchXColors.PitchXTextPrimary) }
         }
     )
 }

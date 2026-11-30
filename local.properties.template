@@ -8,7 +8,7 @@
 # Windows default: C\:\\Users\\<username>\\AppData\\Local\\Android\\Sdk
 sdk.dir=/path/to/android/sdk
 
-# Supabase Project Configuration (for future integration)
-# supabase.url=https://your-project.supabase.co
-# supabase.anon.key=your-anon-public-key
+# Supabase Project Configuration (optional; leave unset for 100% offline mode)
+# SUPABASE_URL=https://your-project.supabase.co
+# SUPABASE_ANON_KEY=your-anon-public-key
 

@@ -23,13 +23,17 @@ SET rules_json = ?,
     toss_winner_team_id = ?,
     toss_elected_to_bat = ?,
     match_status = ?,
-    match_result_json = ?
+    match_result_json = ?,
+    synced = 0,
+    synced_at = NULL
 WHERE id = ?;
 
 updateMatchResultJson:
 UPDATE match_record
 SET match_result_json = ?,
-    match_status = ?
+    match_status = ?,
+    synced = 0,
+    synced_at = NULL
 WHERE id = ?;
 
 insertFullMatch:
@@ -103,3 +107,45 @@ SELECT * FROM player_record WHERE LOWER(TRIM(name)) = LOWER(TRIM(?)) LIMIT 1;
 insertPlayer:
 INSERT OR IGNORE INTO player_record(id, name, created_at)
 VALUES (?, ?, ?);
+
+-- Sync & Spectator queries (v4)
+selectUnsyncedMatches:
+SELECT * FROM match_record WHERE synced_at IS NULL ORDER BY created_at ASC;
+
+markMatchSyncedAt:
+UPDATE match_record SET synced = 1, synced_at = ? WHERE id = ?;
+
+updateMatchPublic:
+UPDATE match_record SET is_public = ?, synced = 0, synced_at = NULL WHERE id = ?;
+
+selectUnsyncedEvents:
+SELECT * FROM match_event_record
+WHERE synced_at IS NULL
+ORDER BY timestamp_epoch_ms ASC, sequence_number ASC;
+
+markEventSyncedAt:
+UPDATE match_event_record SET synced_at = ? WHERE id = ?;
+
+countUnsyncedMatches:
+SELECT COUNT(*) FROM match_record WHERE synced_at IS NULL;
+
+countUnsyncedEvents:
+SELECT COUNT(*) FROM match_event_record WHERE synced_at IS NULL;
+
+selectLastSyncedAt:
+SELECT MAX(synced_at) FROM match_record WHERE synced_at IS NOT NULL;
+
+upsertPulledMatch:
+INSERT OR REPLACE INTO match_record(
+    id, title, match_format, overs, created_at, synced,
+    rules_json, team_a_json, team_b_json,
+    toss_winner_team_id, toss_elected_to_bat,
+    match_status, match_result_json,
+    synced_at, is_public
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+upsertPulledEvent:
+INSERT OR IGNORE INTO match_event_record(
+    id, match_id, innings_number, sequence_number, timestamp_epoch_ms,
+    event_type, event_payload_json, is_voided, voided_by_event_id, synced_at
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);

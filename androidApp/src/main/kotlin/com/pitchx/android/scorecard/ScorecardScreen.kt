@@ -1,5 +1,6 @@
 package com.pitchx.android.scorecard
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -7,7 +8,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -18,32 +21,49 @@ import com.pitchx.android.ui.theme.PitchXColors
 fun ScorecardScreen(
     uiState: ScorecardUiState,
     onSelectTab: (Int) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onTogglePublic: () -> Unit = {}
 ) {
     val context = LocalContext.current
-    val title = (uiState as? ScorecardUiState.Content)?.scorecard?.title ?: "Scorecard"
+    val clipboard = LocalClipboardManager.current
+    val content = uiState as? ScorecardUiState.Content
+    val title = content?.scorecard?.title ?: "Scorecard"
     Scaffold(
         containerColor = PitchXColors.PitchXDarkBg,
         topBar = {
             ScorecardTopBar(
                 title = title,
-                canShare = uiState is ScorecardUiState.Content,
+                canShare = content != null,
+                isPublic = content?.isPublic == true,
                 onBack = onBack,
+                onCopyId = {
+                    content?.let {
+                        clipboard.setText(AnnotatedString(it.scorecard.matchId))
+                        Toast.makeText(context, "Spectator ID copied", Toast.LENGTH_SHORT).show()
+                    }
+                },
                 onShare = {
-                    if (uiState is ScorecardUiState.Content) {
-                        MatchSummaryCardRenderer.launchShareSheet(context, uiState.scorecard, uiState.analytics)
+                    content?.let {
+                        MatchSummaryCardRenderer.launchShareSheet(context, it.scorecard, it.analytics)
                     }
                 }
             )
         }
     ) { padding ->
-        ScorecardScreenContent(uiState, onSelectTab, Modifier.fillMaxSize().padding(padding))
+        ScorecardScreenContent(uiState, onSelectTab, onTogglePublic, Modifier.fillMaxSize().padding(padding))
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ScorecardTopBar(title: String, canShare: Boolean, onBack: () -> Unit, onShare: () -> Unit) {
+private fun ScorecardTopBar(
+    title: String,
+    canShare: Boolean,
+    isPublic: Boolean,
+    onBack: () -> Unit,
+    onCopyId: () -> Unit,
+    onShare: () -> Unit
+) {
     TopAppBar(
         title = { Text(title, color = PitchXColors.PitchXTextPrimary, fontWeight = FontWeight.Bold) },
         navigationIcon = {
@@ -52,6 +72,11 @@ private fun ScorecardTopBar(title: String, canShare: Boolean, onBack: () -> Unit
             }
         },
         actions = {
+            if (isPublic) {
+                TextButton(onClick = onCopyId) {
+                    Text("COPY ID", color = PitchXColors.PitchXTextPrimary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                }
+            }
             if (canShare) {
                 TextButton(onClick = onShare) {
                     Text("SHARE", color = PitchXColors.PitchXNeonGreen, fontWeight = FontWeight.Bold)
@@ -63,20 +88,26 @@ private fun ScorecardTopBar(title: String, canShare: Boolean, onBack: () -> Unit
 }
 
 @Composable
-private fun ScorecardScreenContent(uiState: ScorecardUiState, onSelectTab: (Int) -> Unit, modifier: Modifier) {
+private fun ScorecardScreenContent(
+    uiState: ScorecardUiState,
+    onSelectTab: (Int) -> Unit,
+    onTogglePublic: () -> Unit,
+    modifier: Modifier
+) {
     Box(modifier = modifier) {
         when (uiState) {
             ScorecardUiState.Loading -> CircularProgressIndicator(modifier = Modifier.align(Alignment.Center), color = PitchXColors.PitchXNeonGreen)
             is ScorecardUiState.Error -> Text(uiState.message, color = PitchXColors.PitchXAccentRed, modifier = Modifier.align(Alignment.Center).padding(16.dp))
-            is ScorecardUiState.Content -> ScorecardBody(uiState, onSelectTab)
+            is ScorecardUiState.Content -> ScorecardBody(uiState, onSelectTab, onTogglePublic)
         }
     }
 }
 
 @Composable
-private fun ScorecardBody(state: ScorecardUiState.Content, onSelectTab: (Int) -> Unit) {
+private fun ScorecardBody(state: ScorecardUiState.Content, onSelectTab: (Int) -> Unit, onTogglePublic: () -> Unit) {
     val scorecard = state.scorecard
     Column(modifier = Modifier.fillMaxSize()) {
+        SpectatorOrPublicBar(state.isReadOnly, state.isPublic, onTogglePublic)
         scorecard.resultDescription?.let { res ->
             Surface(color = PitchXColors.PitchXCardBg, modifier = Modifier.fillMaxWidth()) {
                 Text(res, color = PitchXColors.PitchXNeonGreen, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp))
@@ -136,6 +167,29 @@ private fun InningsTabBar(titles: List<String>, selectedIndex: Int, onSelectTab:
     ) {
         titles.forEachIndexed { idx, label ->
             Tab(selected = selectedIndex == idx, onClick = { onSelectTab(idx) }, text = { Text(label, fontWeight = FontWeight.SemiBold) })
+        }
+    }
+}
+
+@Composable
+private fun SpectatorOrPublicBar(isReadOnly: Boolean, isPublic: Boolean, onTogglePublic: () -> Unit) {
+    Surface(color = PitchXColors.PitchXCardBg, modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            val label = when {
+                isReadOnly -> "SPECTATOR MODE (READ-ONLY)"
+                isPublic -> "Public Live Match (Shareable ID)"
+                else -> "Private Local Match"
+            }
+            Text(label, color = PitchXColors.PitchXTextSecondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            if (!isReadOnly) {
+                TextButton(onClick = onTogglePublic) {
+                    Text(if (isPublic) "Make Private" else "Make Public", color = PitchXColors.PitchXNeonGreen, fontSize = 12.sp)
+                }
+            }
         }
     }
 }

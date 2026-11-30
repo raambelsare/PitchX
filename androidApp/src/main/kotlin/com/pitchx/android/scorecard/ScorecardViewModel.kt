@@ -6,6 +6,7 @@ import com.pitchx.shared.domain.engine.*
 import com.pitchx.shared.domain.model.scoring.*
 import com.pitchx.shared.domain.repository.EventStore
 import com.pitchx.shared.domain.repository.MatchScoringRepository
+import com.pitchx.shared.domain.repository.MatchSyncRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,7 +17,9 @@ sealed interface ScorecardUiState {
     data class Content(
         val scorecard: MatchScorecardUiModel,
         val analytics: MatchAnalyticsUiModel,
-        val selectedTabIndex: Int = 0
+        val selectedTabIndex: Int = 0,
+        val isPublic: Boolean = false,
+        val isReadOnly: Boolean = false
     ) : ScorecardUiState {
         val selectedInningsIndex: Int get() = selectedTabIndex
         val isChartsSelected: Boolean get() = selectedTabIndex == scorecard.innings.size
@@ -27,14 +30,15 @@ sealed interface ScorecardUiState {
 class ScorecardViewModel(
     private val matchScoringRepository: MatchScoringRepository,
     private val eventStore: EventStore,
-    private val coroutineScope: kotlinx.coroutines.CoroutineScope? = null
+    private val coroutineScope: kotlinx.coroutines.CoroutineScope? = null,
+    private val matchSyncRepository: MatchSyncRepository? = null
 ) : ViewModel() {
 
     private val scope get() = coroutineScope ?: viewModelScope
     private val _uiState = MutableStateFlow<ScorecardUiState>(ScorecardUiState.Loading)
     val uiState: StateFlow<ScorecardUiState> = _uiState.asStateFlow()
 
-    fun loadScorecard(matchId: String) {
+    fun loadScorecard(matchId: String, isReadOnly: Boolean = false) {
         _uiState.value = ScorecardUiState.Loading
         scope.launch {
             val matchRes = matchScoringRepository.getMatchState(matchId)
@@ -47,7 +51,24 @@ class ScorecardViewModel(
             val fullMatch = match.copy(inningsList = replayedInnings)
             val scorecard = projectScorecard(fullMatch)
             val analytics = MatchAnalyticsProjector.projectAnalytics(fullMatch, eventsMap)
-            _uiState.value = ScorecardUiState.Content(scorecard, analytics)
+            val isPublic = matchSyncRepository?.isMatchPublic(matchId) ?: false
+            _uiState.value = ScorecardUiState.Content(
+                scorecard = scorecard,
+                analytics = analytics,
+                isPublic = isPublic,
+                isReadOnly = isReadOnly
+            )
+        }
+    }
+
+    fun togglePublic() {
+        val current = _uiState.value as? ScorecardUiState.Content ?: return
+        if (current.isReadOnly) return
+        val sync = matchSyncRepository ?: return
+        val nextPublic = !current.isPublic
+        scope.launch {
+            sync.setMatchPublic(current.scorecard.matchId, nextPublic)
+            _uiState.value = current.copy(isPublic = nextPublic)
         }
     }
 

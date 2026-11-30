@@ -123,7 +123,7 @@ class PlayerRepositoryImplTest {
             0
         )
 
-        PitchXDatabase.Schema.migrate(driver, oldVersion = 2, newVersion = 3)
+        PitchXDatabase.Schema.migrate(driver, oldVersion = 2, newVersion = PitchXDatabase.Schema.version)
         val db = PitchXDatabase(driver)
         assertNotNull(db.pitchXDatabaseQueries.selectMatchById("m_v2").executeAsOneOrNull())
         db.pitchXDatabaseQueries.insertPlayer("p_1", "Test Player", 2000L)

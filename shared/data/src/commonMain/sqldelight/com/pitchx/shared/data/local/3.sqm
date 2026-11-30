@@ -1,0 +1,7 @@
+-- PitchX Migration 3.sqm: Sync metadata and public spectator flag
+ALTER TABLE match_record ADD COLUMN synced_at INTEGER;
+ALTER TABLE match_record ADD COLUMN is_public INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE match_event_record ADD COLUMN synced_at INTEGER;
+
+CREATE INDEX idx_match_record_synced_at ON match_record(synced_at);
+CREATE INDEX idx_match_event_record_synced_at ON match_event_record(synced_at);

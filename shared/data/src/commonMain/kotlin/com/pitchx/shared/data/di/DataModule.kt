@@ -1,5 +1,9 @@
 package com.pitchx.shared.data.di
 
+import com.pitchx.shared.core.config.SupabaseConfig
+import com.pitchx.shared.data.auth.InMemorySessionStorage
+import com.pitchx.shared.data.auth.SessionStorage
+import com.pitchx.shared.data.auth.SupabaseAuthRepositoryImpl
 import com.pitchx.shared.data.local.DatabaseDriverFactory
 import com.pitchx.shared.data.local.PitchXDatabase
 import com.pitchx.shared.data.local.PitchXDatabaseFactory
@@ -9,9 +13,12 @@ import com.pitchx.shared.data.repository.EventStoreImpl
 import com.pitchx.shared.data.repository.MatchRepositoryImpl
 import com.pitchx.shared.data.repository.MatchScoringRepositoryImpl
 import com.pitchx.shared.data.repository.PlayerRepositoryImpl
+import com.pitchx.shared.data.sync.MatchSyncEngine
+import com.pitchx.shared.domain.repository.AuthRepository
 import com.pitchx.shared.domain.repository.EventStore
 import com.pitchx.shared.domain.repository.MatchRepository
 import com.pitchx.shared.domain.repository.MatchScoringRepository
+import com.pitchx.shared.domain.repository.MatchSyncRepository
 import com.pitchx.shared.domain.repository.PlayerRepository
 import com.pitchx.shared.domain.util.DefaultTimeProvider
 import com.pitchx.shared.domain.util.IdGenerator
@@ -61,6 +68,29 @@ val dataModule = module {
             idGenerator = get(),
             timeProvider = get(),
             dispatchers = get()
+        )
+    }
+
+    single { SupabaseConfig() }
+
+    single<SessionStorage> { InMemorySessionStorage() }
+
+    single<AuthRepository> {
+        SupabaseAuthRepositoryImpl(
+            config = get(),
+            httpClient = get(),
+            sessionStorage = get()
+        )
+    }
+
+    single<MatchSyncRepository> {
+        MatchSyncEngine(
+            config = get(),
+            httpClient = get(),
+            database = get(),
+            sessionStorage = get(),
+            timeProvider = get(),
+            dispatcherProvider = get()
         )
     }
 }

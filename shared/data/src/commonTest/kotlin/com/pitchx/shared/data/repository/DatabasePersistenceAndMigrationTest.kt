@@ -79,8 +79,8 @@ class DatabasePersistenceAndMigrationTest {
         ).value
         assertEquals(1L, count)
 
-        // 3. Migrate from v1 to v2 (1.sqm)
-        PitchXDatabase.Schema.migrate(driver, oldVersion = 1, newVersion = 2)
+        // 3. Migrate from v1 to latest schema version (1.sqm -> 2.sqm -> 3.sqm)
+        PitchXDatabase.Schema.migrate(driver, oldVersion = 1, newVersion = PitchXDatabase.Schema.version)
 
         // 4. Verify v2 columns on match_record and read back original row
         val database = PitchXDatabase(driver)
