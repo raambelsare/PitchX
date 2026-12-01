@@ -3,6 +3,7 @@ import PitchXShared
 
 @main
 struct PitchXApp: App {
+    @StateObject private var themeManager = ThemeManager()
     @State private var selectedTab: PitchXTab = .home
 
     init() {
@@ -22,7 +23,7 @@ struct PitchXApp: App {
                     case .tournaments:
                         TournamentListView()
                     case .account:
-                        AuthView()
+                        AccountView()
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -38,7 +39,9 @@ struct PitchXApp: App {
 
                 FloatingPillNavBar(selectedTab: $selectedTab)
             }
-            .preferredColorScheme(.dark)
+            .environmentObject(themeManager)
+            .preferredColorScheme(themeManager.preferredColorScheme)
+            .task { await themeManager.refreshFromBridge() }
         }
     }
 }

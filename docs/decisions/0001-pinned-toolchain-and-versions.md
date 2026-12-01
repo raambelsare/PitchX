@@ -4,7 +4,7 @@
 Accepted
 
 ## Context
-PitchX 2.0 requires deterministic, reproducible builds across developer workstations and CI/CD. All libraries and plugins in `gradle/libs.versions.toml` were audited against official release notes and compatibility matrixes.
+PitchX requires deterministic, reproducible builds across developer workstations and CI/CD. All libraries and plugins in `gradle/libs.versions.toml` were audited against official release notes and compatibility matrixes.
 
 ## Version Audit & Decision Matrix
 

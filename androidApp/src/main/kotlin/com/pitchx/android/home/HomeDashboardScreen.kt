@@ -12,7 +12,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -31,6 +30,7 @@ import com.pitchx.shared.domain.repository.SyncStatus
 @Composable
 fun HomeDashboardScreen(
     uiState: HomeDashboardScreenState,
+    onSelectTopTab: (HomeTopTab) -> Unit,
     onStartMatch: (MatchPreset?) -> Unit,
     onNewTournament: () -> Unit,
     onOpenWatchDialog: () -> Unit,
@@ -43,35 +43,61 @@ fun HomeDashboardScreen(
     onOpenTournamentsTab: () -> Unit,
     onOpenPlayersTab: () -> Unit,
     onOpenAuth: () -> Unit,
-    onSyncNow: () -> Unit
+    onSyncNow: () -> Unit,
+    onOpenFindPlayers: () -> Unit = {},
+    onDismissFindPlayers: () -> Unit = {},
+    onPlayerSearchChange: (String) -> Unit = {},
+    onToggleFollow: (String) -> Unit = {},
+    onOpenLinkedProfile: (String) -> Unit = {}
 ) {
     Column(modifier = Modifier.fillMaxSize().background(PitchXColors.PitchXOledBlack)) {
         HomeSingleRowHeader(uiState.syncStatus, uiState.authState, onSyncNow, onOpenAuth)
-        HomeBentoBody(
-            uiState = uiState,
-            onStartMatch = onStartMatch,
-            onNewTournament = onNewTournament,
-            onOpenWatchDialog = onOpenWatchDialog,
-            onResumeMatch = onResumeMatch,
-            onOpenScorecard = onOpenScorecard,
-            onOpenTournament = onOpenTournament,
-            onOpenMatchesTab = onOpenMatchesTab,
-            onOpenTournamentsTab = onOpenTournamentsTab,
-            onOpenPlayersTab = onOpenPlayersTab
-        )
+        HomeModeTogglePill(uiState.selectedTopTab, onSelectTopTab)
+        HomeTabContent(uiState, onStartMatch, onNewTournament, onOpenWatchDialog, onResumeMatch, onOpenScorecard, onOpenTournament, onOpenMatchesTab, onOpenTournamentsTab, onOpenPlayersTab, onOpenFindPlayers, onOpenLinkedProfile)
     }
-    if (uiState.showWatchDialog) {
-        WatchMatchCodeDialog(onWatchPublicMatch, onDismissWatchDialog)
+    HomeOverlays(uiState, onDismissWatchDialog, onWatchPublicMatch, onPlayerSearchChange, onToggleFollow, onOpenLinkedProfile, onDismissFindPlayers)
+}
+
+@Composable
+private fun HomeTabContent(
+    uiState: HomeDashboardScreenState,
+    onStartMatch: (MatchPreset?) -> Unit,
+    onNewTournament: () -> Unit,
+    onOpenWatchDialog: () -> Unit,
+    onResumeMatch: (String) -> Unit,
+    onOpenScorecard: (String) -> Unit,
+    onOpenTournament: (String) -> Unit,
+    onOpenMatchesTab: () -> Unit,
+    onOpenTournamentsTab: () -> Unit,
+    onOpenPlayersTab: () -> Unit,
+    onOpenFindPlayers: () -> Unit,
+    onOpenLinkedProfile: (String) -> Unit
+) {
+    if (uiState.selectedTopTab == HomeTopTab.FEED) {
+        HomeFeedBody(uiState, onOpenFindPlayers, onOpenScorecard, onOpenLinkedProfile)
+    } else {
+        HomeBentoBody(uiState, onStartMatch, onNewTournament, onOpenWatchDialog, onResumeMatch, onOpenScorecard, onOpenTournament, onOpenMatchesTab, onOpenTournamentsTab, onOpenPlayersTab)
     }
 }
 
 @Composable
-private fun HomeSingleRowHeader(
-    syncStatus: SyncStatus,
-    authState: AuthState,
-    onSyncNow: () -> Unit,
-    onOpenAuth: () -> Unit
+private fun HomeOverlays(
+    uiState: HomeDashboardScreenState,
+    onDismissWatchDialog: () -> Unit,
+    onWatchPublicMatch: (String) -> Unit,
+    onPlayerSearchChange: (String) -> Unit,
+    onToggleFollow: (String) -> Unit,
+    onOpenLinkedProfile: (String) -> Unit,
+    onDismissFindPlayers: () -> Unit
 ) {
+    if (uiState.showWatchDialog) WatchMatchCodeDialog(onWatchPublicMatch, onDismissWatchDialog)
+    if (uiState.showFindPlayersSheet) {
+        FindPlayersModalSheet(uiState.playerSearchQuery, uiState.playerSearchResults, uiState.followingIds, onPlayerSearchChange, onToggleFollow, { onDismissFindPlayers(); onOpenLinkedProfile(it) }, onDismissFindPlayers)
+    }
+}
+
+@Composable
+private fun HomeSingleRowHeader(syncStatus: SyncStatus, authState: AuthState, onSyncNow: () -> Unit, onOpenAuth: () -> Unit) {
     val syncText = if (!syncStatus.isConfigured) "Offline" else if (syncStatus.totalPending > 0) "Sync (${syncStatus.totalPending})" else "Synced"
     val authTint = if (authState is AuthState.SignedIn) PitchXColors.PitchXVoltGreen else PitchXColors.PitchXTextPrimary
     Row(
@@ -80,39 +106,23 @@ private fun HomeSingleRowHeader(
         verticalAlignment = Alignment.CenterVertically
     ) {
         HeaderSyncBadge(syncText, onSyncNow)
-        HomeBrandCenter()
+        Text("PitchX", color = PitchXColors.PitchXTextPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
         Box(
             modifier = Modifier.size(38.dp).clip(CircleShape).background(PitchXColors.PitchXCardSurface).clickable(onClick = onOpenAuth),
             contentAlignment = Alignment.Center
-        ) {
-            Icon(PitchXIcons.Account, contentDescription = "Account", tint = authTint, modifier = Modifier.size(18.dp))
-        }
+        ) { Icon(PitchXIcons.Account, contentDescription = "Account", tint = authTint, modifier = Modifier.size(18.dp)) }
     }
 }
 
 @Composable
 private fun HeaderSyncBadge(label: String, onClick: () -> Unit) {
     Row(
-        modifier = Modifier
-            .clip(RoundedCornerShape(20.dp))
-            .background(PitchXColors.PitchXCardSurface)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 7.dp),
+        modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(PitchXColors.PitchXCardSurface).clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Icon(PitchXIcons.Sync, contentDescription = label, tint = PitchXColors.PitchXVoltGreen, modifier = Modifier.size(14.dp))
         Text(label, color = PitchXColors.PitchXVoltGreen, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-    }
-}
-
-@Composable
-private fun HomeBrandCenter() {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text("PitchX", color = PitchXColors.PitchXTextPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
-        Box(modifier = Modifier.background(PitchXColors.PitchXCardElevated, RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 2.dp)) {
-            Text("2.0", color = PitchXColors.PitchXVoltGreen, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-        }
     }
 }
 
@@ -130,13 +140,12 @@ private fun HomeBentoBody(
     onOpenPlayersTab: () -> Unit
 ) {
     val dash = uiState.dashboard
-    val liveFirst = dash.liveMatches.firstOrNull()
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 108.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         uiState.syncMessage?.let { Text(it, color = PitchXColors.PitchXVoltGreen, fontSize = 12.sp) }
-        HeroCardSlot(liveFirst, onResumeMatch) { onStartMatch(null) }
+        HeroCardSlot(dash.liveMatches.firstOrNull(), onResumeMatch) { onStartMatch(null) }
         StatsBentoGrid(dash.quickStats.totalMatches, dash.quickStats.tournamentCount, dash.quickStats.totalPlayers, dash.quickStats.liveCount, onOpenMatchesTab, onOpenTournamentsTab, onOpenPlayersTab, onOpenWatchDialog)
         QuickStartSection(onStartMatch, onNewTournament)
         ActiveTournamentsSection(dash.activeTournaments, onOpenTournament)
@@ -156,14 +165,8 @@ private fun HeroCardSlot(live: MatchSummary?, onResumeMatch: (String) -> Unit, o
 
 @Composable
 private fun StatsBentoGrid(
-    matchesCount: Int,
-    tournamentsCount: Int,
-    playersCount: Int,
-    liveCount: Int,
-    onMatches: () -> Unit,
-    onTournaments: () -> Unit,
-    onPlayers: () -> Unit,
-    onWatchLive: () -> Unit
+    matchesCount: Int, tournamentsCount: Int, playersCount: Int, liveCount: Int,
+    onMatches: () -> Unit, onTournaments: () -> Unit, onPlayers: () -> Unit, onWatchLive: () -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -190,18 +193,14 @@ private fun QuickStartSection(onSelectPreset: (MatchPreset) -> Unit, onNewTourna
 private fun ActiveTournamentsSection(tournaments: List<Tournament>, onOpenTournament: (String) -> Unit) {
     if (tournaments.isEmpty()) return
     Text("ACTIVE TOURNAMENTS", color = PitchXColors.PitchXTextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-    tournaments.forEach { t ->
-        BentoWideActionRow(t.name, "${t.format.name.replace('_', ' ')} • ${t.teams.size} teams", PitchXIcons.Trophy) { onOpenTournament(t.id) }
-    }
+    tournaments.forEach { t -> BentoWideActionRow(t.name, "${t.format.name.replace('_', ' ')} • ${t.teams.size} teams", PitchXIcons.Trophy) { onOpenTournament(t.id) } }
 }
 
 @Composable
 private fun RecentResultsSection(matches: List<MatchSummary>, onOpenScorecard: (String) -> Unit) {
     if (matches.isEmpty()) return
     Text("RECENT RESULTS", color = PitchXColors.PitchXTextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-    matches.forEach { m ->
-        BentoWideActionRow(m.title, "${m.maxOvers} Overs • Completed", PitchXIcons.CricketMatch) { onOpenScorecard(m.matchId) }
-    }
+    matches.forEach { m -> BentoWideActionRow(m.title, "${m.maxOvers} Overs • Completed", PitchXIcons.CricketMatch) { onOpenScorecard(m.matchId) } }
 }
 
 @Composable

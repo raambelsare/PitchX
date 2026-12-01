@@ -1,6 +1,7 @@
 package com.pitchx.android.ui.theme
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -23,18 +24,22 @@ object PitchXIcons {
 
     val CricketMatch: ImageVector by lazy {
         ImageVector.Builder("CricketMatch", 24.dp, 24.dp, 24f, 24f).apply {
-            path(
-                stroke = strokeFill,
-                strokeLineWidth = 2f,
-                strokeLineCap = StrokeCap.Round,
-                strokeLineJoin = StrokeJoin.Round
-            ) {
-                moveTo(15.5f, 4.5f); lineTo(19.5f, 8.5f); lineTo(10.5f, 17.5f)
-                lineTo(6.5f, 13.5f); close()
-                moveTo(6.5f, 17.5f); lineTo(4f, 20f)
-            }
-            path(fill = strokeFill) {
-                moveTo(18f, 16f); arcTo(2.5f, 2.5f, 0f, true, true, 17.99f, 16f); close()
+            path(fill = strokeFill, pathFillType = PathFillType.EvenOdd) {
+                // Solid geometric stadium ground pill
+                moveTo(6f, 5f); horizontalLineTo(18f)
+                curveTo(20.21f, 5f, 22f, 6.79f, 22f, 9f); verticalLineTo(15f)
+                curveTo(22f, 17.21f, 20.21f, 19f, 18f, 19f); horizontalLineTo(6f)
+                curveTo(3.79f, 19f, 2f, 17.21f, 2f, 15f); verticalLineTo(9f)
+                curveTo(2f, 6.79f, 3.79f, 5f, 6f, 5f); close()
+                // Center rectangular pitch cutout
+                moveTo(8f, 10.2f); horizontalLineTo(16f); verticalLineTo(13.8f)
+                horizontalLineTo(8f); close()
+                // Left crease line cutout
+                moveTo(5.6f, 8.2f); horizontalLineTo(6.9f); verticalLineTo(15.8f)
+                horizontalLineTo(5.6f); close()
+                // Right crease line cutout
+                moveTo(17.1f, 8.2f); horizontalLineTo(18.4f); verticalLineTo(15.8f)
+                horizontalLineTo(17.1f); close()
             }
         }.build()
     }
@@ -141,6 +146,46 @@ object PitchXIcons {
             path(fill = strokeFill) {
                 moveTo(12f, 12f); moveTo(14.5f, 12f); arcTo(2.5f, 2.5f, 0f, true, true, 9.5f, 12f)
                 arcTo(2.5f, 2.5f, 0f, true, true, 14.5f, 12f); close()
+            }
+        }.build()
+    }
+
+    val Settings: ImageVector by lazy {
+        ImageVector.Builder("Settings", 24.dp, 24.dp, 24f, 24f).apply {
+            path(fill = strokeFill, pathFillType = PathFillType.EvenOdd) {
+                moveTo(10.4f, 2.5f); horizontalLineTo(13.6f); lineTo(14.2f, 5.1f)
+                lineTo(16.2f, 5.9f); lineTo(18.5f, 4.5f); lineTo(20.7f, 6.7f)
+                lineTo(19.3f, 9f); lineTo(20.1f, 11f); lineTo(22.5f, 11.6f)
+                verticalLineTo(14.8f); lineTo(20.1f, 15.4f); lineTo(19.3f, 17.4f)
+                lineTo(20.7f, 19.7f); lineTo(18.5f, 21.9f); lineTo(16.2f, 20.5f)
+                lineTo(14.2f, 21.3f); lineTo(13.6f, 23.5f); horizontalLineTo(10.4f)
+                lineTo(9.8f, 21.3f); lineTo(7.8f, 20.5f); lineTo(5.5f, 21.9f)
+                lineTo(3.3f, 19.7f); lineTo(4.7f, 17.4f); lineTo(3.9f, 15.4f)
+                lineTo(1.5f, 14.8f); verticalLineTo(11.6f); lineTo(3.9f, 11f)
+                lineTo(4.7f, 9f); lineTo(3.3f, 6.7f); lineTo(5.5f, 4.5f)
+                lineTo(7.8f, 5.9f); lineTo(9.8f, 5.1f); close()
+                moveTo(15.2f, 13.2f); arcTo(3.2f, 3.2f, 0f, true, true, 8.8f, 13.2f)
+                arcTo(3.2f, 3.2f, 0f, true, true, 15.2f, 13.2f); close()
+            }
+        }.build()
+    }
+
+    val Share: ImageVector by lazy {
+        ImageVector.Builder("Share", 24.dp, 24.dp, 24f, 24f).apply {
+            path(stroke = strokeFill, strokeLineWidth = 2.2f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
+                moveTo(12f, 3f); verticalLineTo(15f)
+                moveTo(7.5f, 7.5f); lineTo(12f, 3f); lineTo(16.5f, 7.5f)
+                moveTo(5f, 14f); verticalLineTo(19f); horizontalLineTo(19f); verticalLineTo(14f)
+            }
+        }.build()
+    }
+
+    val Search: ImageVector by lazy {
+        ImageVector.Builder("Search", 24.dp, 24.dp, 24f, 24f).apply {
+            path(stroke = strokeFill, strokeLineWidth = 2.2f, strokeLineCap = StrokeCap.Round) {
+                moveTo(15.5f, 10.5f); arcTo(5f, 5f, 0f, true, true, 5.5f, 10.5f)
+                arcTo(5f, 5f, 0f, true, true, 15.5f, 10.5f); close()
+                moveTo(14.5f, 14.5f); lineTo(20f, 20f)
             }
         }.build()
     }

@@ -8,6 +8,7 @@ struct ScoringView: View {
     @State private var bundle: IosScoringBundle?
     @State private var openScorecard = false
     @State private var showWicketSheet = false
+    @State private var hapticScoring = true
 
     var body: some View {
         ZStack {
@@ -56,6 +57,7 @@ struct ScoringView: View {
             Button("Cancel", role: .cancel) {}
         }
         .task {
+            hapticScoring = (try? await bridge.getPreferences().hapticScoring) ?? true
             bundle = try? await bridge.loadScoringState(matchId: matchId)
         }
     }
@@ -66,31 +68,31 @@ struct ScoringView: View {
             HStack {
                 Text(batTeam.teamName.uppercased())
                     .font(.caption.bold())
-                    .foregroundColor(PitchXTheme.neonGreen)
+                    .foregroundColor(Color(hex: 0x00E676))
                 Spacer()
                 Text("CRR \(String(format: "%.2f", inn.currentRunRate))")
                     .font(.caption)
-                    .foregroundColor(PitchXTheme.textSecondary)
+                    .foregroundColor(Color.white.opacity(0.76))
             }
             HStack(alignment: .firstTextBaseline) {
                 Text("\(inn.currentRuns)/\(inn.wicketsFallen)")
                     .font(.system(size: 38, weight: .heavy))
-                    .foregroundColor(PitchXTheme.textPrimary)
+                    .foregroundColor(.white)
                 Text("(\(inn.oversFormatted) / \(match.rules.maxOvers) ov)")
                     .font(.subheadline)
-                    .foregroundColor(PitchXTheme.textSecondary)
+                    .foregroundColor(Color.white.opacity(0.76))
             }
             if let target = inn.targetRuns {
                 Text("Target: \(target.intValue) • Need \(max(0, target.intValue - Int(inn.currentRuns))) runs")
                     .font(.caption.bold())
-                    .foregroundColor(PitchXTheme.warningAmber)
+                    .foregroundColor(Color(hex: 0xFFA000))
             }
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             LinearGradient(
-                colors: [PitchXTheme.meshEmerald, PitchXTheme.cardSurface],
+                colors: [PitchXTheme.meshEmerald, PitchXTheme.meshTeal, PitchXTheme.meshEnd],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
@@ -180,6 +182,9 @@ struct ScoringView: View {
     private func runButton(_ label: String, _ outcome: DeliveryOutcome, highlight: Bool = false) -> some View {
         Button(label) {
             guard let inn = bundle?.activeInnings else { return }
+            if hapticScoring {
+                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            }
             Task {
                 bundle = try? await bridge.recordDelivery(
                     matchId: matchId,

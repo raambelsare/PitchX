@@ -1,6 +1,6 @@
-# PitchX 2.0 — Cricket Scoring & Tournament Management
+# PitchX — Cricket Scoring & Tournament Management
 
-PitchX 2.0 is an offline-first cricket scoring and tournament community app built with Kotlin Multiplatform (KMP), Jetpack Compose, and SQLDelight.
+PitchX is an offline-first cricket scoring and tournament community app built with Kotlin Multiplatform (KMP), Jetpack Compose, and SQLDelight.
 
 ## Prerequisites
 - **JDK:** Any JDK 17+ is supported to launch the Gradle wrapper. The Gradle daemon JVM itself is pinned to Adoptium OpenJDK 17 via `gradle/gradle-daemon-jvm.properties` and Gradle Toolchains (`jvmToolchain(17)`). If no local JDK is found, Gradle automatically downloads and provisions JDK 17 via Foojay. If needed, point `JAVA_HOME` to any installed JDK 17+ (such as the JetBrains Runtime bundled with Android Studio):

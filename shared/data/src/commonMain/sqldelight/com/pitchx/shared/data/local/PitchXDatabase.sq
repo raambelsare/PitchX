@@ -184,3 +184,60 @@ SELECT id FROM match_record WHERE match_status = 'COMPLETED' ORDER BY created_at
 
 selectMatchIdsForTournament:
 SELECT id FROM match_record WHERE tournament_id = ? ORDER BY created_at ASC;
+
+-- Social, Profiles, Imported Stats & Certificates (v6)
+updatePlayerLinkedUserId:
+UPDATE player_record SET linked_user_id = ? WHERE id = ?;
+
+selectProfileByUserId:
+SELECT * FROM local_user_profile WHERE user_id = ?;
+
+searchProfilesLocal:
+SELECT * FROM local_user_profile
+WHERE is_profile_public = 1
+  AND (LOWER(username) LIKE ? OR LOWER(display_name) LIKE ? OR ? = '')
+ORDER BY display_name ASC;
+
+upsertProfile:
+INSERT OR REPLACE INTO local_user_profile(
+    user_id, username, display_name, bio, city, batting_style, bowling_style,
+    is_profile_public, show_imported_stats, allow_followers, updated_at
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+selectFollowingIds:
+SELECT following_id FROM local_follow WHERE follower_id = ? ORDER BY created_at DESC;
+
+insertFollow:
+INSERT OR IGNORE INTO local_follow(follower_id, following_id, created_at) VALUES (?, ?, ?);
+
+deleteFollow:
+DELETE FROM local_follow WHERE follower_id = ? AND following_id = ?;
+
+selectAllFeedMatches:
+SELECT * FROM local_feed_match ORDER BY played_at DESC;
+
+upsertFeedMatch:
+INSERT OR REPLACE INTO local_feed_match(
+    match_id, title, format, result_summary, team_a_score, team_b_score, played_at, participants_json
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+
+clearFeedMatches:
+DELETE FROM local_feed_match;
+
+selectCareerStatRecordsForUser:
+SELECT * FROM local_career_stat_record WHERE user_id = ? ORDER BY source ASC, format ASC;
+
+upsertCareerStatRecord:
+INSERT OR REPLACE INTO local_career_stat_record(
+    id, user_id, source, format, matches, innings, runs_scored, high_score,
+    fifties, hundreds, fours, sixes, wickets_taken, best_bowling, economy_rate, catches,
+    imported_payload_json, updated_at
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+selectCertificatesForUser:
+SELECT * FROM local_player_certificate WHERE user_id = ? ORDER BY awarded_at DESC;
+
+upsertCertificate:
+INSERT OR REPLACE INTO local_player_certificate(
+    id, user_id, title, category, match_id, awarded_at, detail
+) VALUES (?, ?, ?, ?, ?, ?, ?);

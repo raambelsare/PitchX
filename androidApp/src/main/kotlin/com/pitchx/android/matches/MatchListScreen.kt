@@ -296,10 +296,11 @@ private fun MatchSummaryCard(
 
 @Composable
 private fun StatusBadge(status: MatchStatus) {
+    val isDark = PitchXColors.PitchXIsDark
     val (label, bgColor, txtColor) = when (status) {
-        MatchStatus.NOT_STARTED -> Triple("NOT STARTED", Color(0xFF2C3240), PitchXColors.PitchXTextSecondary)
-        MatchStatus.IN_PROGRESS -> Triple("IN PROGRESS", Color(0x3300E676), PitchXColors.PitchXNeonGreen)
-        MatchStatus.COMPLETED -> Triple("COMPLETED", Color(0xFF263238), Color(0xFF90CAF9))
+        MatchStatus.NOT_STARTED -> Triple("NOT STARTED", PitchXColors.PitchXCardElevated, PitchXColors.PitchXTextSecondary)
+        MatchStatus.IN_PROGRESS -> Triple("IN PROGRESS", PitchXColors.PitchXVoltGreen.copy(alpha = 0.16f), PitchXColors.PitchXVoltGreen)
+        MatchStatus.COMPLETED -> Triple("COMPLETED", if (isDark) Color(0xFF1A2530) else Color(0xFFE3F2FD), if (isDark) Color(0xFF90CAF9) else Color(0xFF1565C0))
     }
     Box(
         modifier = Modifier.background(bgColor, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 3.dp)

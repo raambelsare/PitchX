@@ -84,7 +84,7 @@ private fun HeroBottomRow(eyebrow: String, heroTitle: String) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(eyebrow, color = Color(0xCCFFFFFF), fontSize = 12.sp, fontWeight = FontWeight.Medium)
-            Text(heroTitle, color = PitchXColors.PitchXTextPrimary, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2)
+            Text(heroTitle, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2)
         }
         FiveDotScale()
     }
@@ -143,41 +143,43 @@ private fun StatTileHeader(icon: ImageVector, line1: String, line2: String) {
 
 @Composable
 private fun BentoSparkline(style: BentoSparklineStyle, modifier: Modifier) {
+    val active = PitchXColors.PitchXVoltGreen
+    val inactive = PitchXColors.PitchXSparkInactive
     Canvas(modifier = modifier) {
         when (style) {
-            BentoSparklineStyle.BARS -> drawMiniBars()
-            BentoSparklineStyle.WAVE -> drawSmoothWave()
-            BentoSparklineStyle.DOTS -> drawDotMatrix()
-            BentoSparklineStyle.PULSE -> drawPulseCurve()
+            BentoSparklineStyle.BARS -> drawMiniBars(active, inactive)
+            BentoSparklineStyle.WAVE -> drawSmoothWave(active)
+            BentoSparklineStyle.DOTS -> drawDotMatrix(active, inactive)
+            BentoSparklineStyle.PULSE -> drawPulseCurve(active)
         }
     }
 }
 
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawMiniBars() {
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawMiniBars(active: Color, inactive: Color) {
     val heights = listOf(0.45f, 0.75f, 0.55f, 1.0f, 0.7f)
     val barW = size.width / 8f
     heights.forEachIndexed { idx, frac ->
         val h = size.height * frac
         val x = idx * (barW * 1.6f)
-        val c = if (idx == 3) PitchXColors.PitchXVoltGreen else Color(0xFF283040)
+        val c = if (idx == 3) active else inactive
         drawRoundRect(c, Offset(x, size.height - h), Size(barW, h), CornerRadius(3f, 3f))
     }
 }
 
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawSmoothWave() {
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawSmoothWave(active: Color) {
     val path = Path().apply {
         moveTo(0f, size.height * 0.7f)
         cubicTo(size.width * 0.3f, size.height * 0.1f, size.width * 0.6f, size.height * 0.9f, size.width, size.height * 0.25f)
     }
-    drawPath(path, PitchXColors.PitchXVoltGreen, style = Stroke(width = 3.5f, cap = StrokeCap.Round))
+    drawPath(path, active, style = Stroke(width = 3.5f, cap = StrokeCap.Round))
 }
 
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawDotMatrix() {
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawDotMatrix(activeColor: Color, inactiveColor: Color) {
     for (row in 0..1) {
         for (col in 0..4) {
             val active = (row == 1 && col >= 2) || (row == 0 && col == 4)
             drawCircle(
-                color = if (active) PitchXColors.PitchXVoltGreen else Color(0xFF283040),
+                color = if (active) activeColor else inactiveColor,
                 radius = 3f,
                 center = Offset(4f + col * 9.5f, 6f + row * 10f)
             )
@@ -185,7 +187,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawDotMatrix() {
     }
 }
 
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawPulseCurve() {
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawPulseCurve(active: Color) {
     val path = Path().apply {
         moveTo(0f, size.height * 0.65f)
         lineTo(size.width * 0.3f, size.height * 0.65f)
@@ -194,7 +196,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawPulseCurve() {
         lineTo(size.width * 0.8f, size.height * 0.4f)
         lineTo(size.width, size.height * 0.4f)
     }
-    drawPath(path, PitchXColors.PitchXVoltGreen, style = Stroke(width = 3.5f, cap = StrokeCap.Round))
+    drawPath(path, active, style = Stroke(width = 3.5f, cap = StrokeCap.Round))
 }
 
 @Composable
@@ -219,9 +221,10 @@ fun BentoWideActionRow(
                 Text(title, color = PitchXColors.PitchXTextPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1)
                 Text(subtitle, color = PitchXColors.PitchXTextSecondary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            val btnBg = if (accentVolt) PitchXColors.PitchXVoltGreen else Color.White
+            val btnBg = if (accentVolt) PitchXColors.PitchXVoltGreen else PitchXColors.PitchXTextPrimary
+            val arrowTint = if (accentVolt) Color.Black else PitchXColors.PitchXOledBlack
             Box(modifier = Modifier.size(38.dp).background(btnBg, CircleShape), contentAlignment = Alignment.Center) {
-                Icon(PitchXIcons.ArrowUpRight, contentDescription = null, tint = Color.Black, modifier = Modifier.size(18.dp))
+                Icon(PitchXIcons.ArrowUpRight, contentDescription = null, tint = arrowTint, modifier = Modifier.size(18.dp))
             }
         }
     }
@@ -236,9 +239,9 @@ fun FloatingPillNavBar(
 ) {
     Box(modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
         Surface(
-            color = Color(0xFF0D0E12),
+            color = PitchXColors.PitchXNavBarSurface,
             shape = RoundedCornerShape(32.dp),
-            border = BorderStroke(1.dp, Color(0xFF1F232E)),
+            border = BorderStroke(1.dp, PitchXColors.PitchXNavBarBorder),
             modifier = Modifier.fillMaxWidth()
         ) {
             Row(modifier = Modifier.fillMaxWidth().padding(6.dp), horizontalArrangement = Arrangement.SpaceEvenly) {

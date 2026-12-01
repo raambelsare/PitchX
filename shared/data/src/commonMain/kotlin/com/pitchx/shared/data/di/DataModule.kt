@@ -14,13 +14,21 @@ import com.pitchx.shared.data.repository.MatchRepositoryImpl
 import com.pitchx.shared.data.repository.MatchScoringRepositoryImpl
 import com.pitchx.shared.data.repository.PlayerRepositoryImpl
 import com.pitchx.shared.data.repository.TournamentRepositoryImpl
+import com.pitchx.shared.data.settings.InMemoryPreferencesStorage
+import com.pitchx.shared.data.settings.PreferencesStorage
+import com.pitchx.shared.data.settings.SettingsRepositoryImpl
+import com.pitchx.shared.data.social.AccountProfileRepositoryImpl
+import com.pitchx.shared.data.social.SupabaseSocialFeedRepositoryImpl
 import com.pitchx.shared.data.sync.MatchSyncEngine
+import com.pitchx.shared.domain.repository.AccountProfileRepository
 import com.pitchx.shared.domain.repository.AuthRepository
 import com.pitchx.shared.domain.repository.EventStore
 import com.pitchx.shared.domain.repository.MatchRepository
 import com.pitchx.shared.domain.repository.MatchScoringRepository
 import com.pitchx.shared.domain.repository.MatchSyncRepository
 import com.pitchx.shared.domain.repository.PlayerRepository
+import com.pitchx.shared.domain.repository.SettingsRepository
+import com.pitchx.shared.domain.repository.SocialFeedRepository
 import com.pitchx.shared.domain.repository.TournamentRepository
 import com.pitchx.shared.domain.util.DefaultTimeProvider
 import com.pitchx.shared.domain.util.IdGenerator
@@ -102,6 +110,43 @@ val dataModule = module {
             matchScoringRepository = get(),
             eventStore = get(),
             idGenerator = get(),
+            timeProvider = get(),
+            dispatchers = get()
+        )
+    }
+
+    single<PreferencesStorage> { InMemoryPreferencesStorage() }
+
+    single<SettingsRepository> {
+        SettingsRepositoryImpl(
+            storage = get(),
+            config = get(),
+            httpClient = get(),
+            sessionStorage = get(),
+            dispatchers = get()
+        )
+    }
+
+    single<SocialFeedRepository> {
+        SupabaseSocialFeedRepositoryImpl(
+            config = get(),
+            httpClient = get(),
+            database = get(),
+            sessionStorage = get(),
+            tournamentRepository = get(),
+            timeProvider = get(),
+            dispatchers = get()
+        )
+    }
+
+    single<AccountProfileRepository> {
+        AccountProfileRepositoryImpl(
+            config = get(),
+            httpClient = get(),
+            database = get(),
+            sessionStorage = get(),
+            tournamentRepository = get(),
+            settingsRepository = get(),
             timeProvider = get(),
             dispatchers = get()
         )

@@ -4,6 +4,7 @@ import PitchXShared
 
 struct AuthView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
     private let bridge = IosAppBridge()
 
     @State private var status: IosAuthStatus?
@@ -48,7 +49,7 @@ struct AuthView: View {
                         } onCompletion: { result in
                             handleAppleSignIn(result)
                         }
-                        .signInWithAppleButtonStyle(.white)
+                        .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
                         .frame(height: 50)
                         .cornerRadius(16)
 

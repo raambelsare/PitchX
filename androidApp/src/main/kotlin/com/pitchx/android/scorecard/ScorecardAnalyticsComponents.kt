@@ -95,6 +95,8 @@ fun ManhattanChartCard(analytics: InningsAnalyticsUiModel) {
 @Composable
 private fun ManhattanCanvas(points: List<OverBarPoint>) {
     val maxRuns = (points.maxOfOrNull { it.runsInOver } ?: 1).coerceAtLeast(6)
+    val neonGreen = PitchXColors.PitchXNeonGreen
+    val accentRed = PitchXColors.PitchXAccentRed
     Canvas(modifier = Modifier.fillMaxWidth().height(150.dp)) {
         val barSlot = size.width / points.size.coerceAtLeast(1)
         val barWidth = (barSlot * 0.6f).coerceAtLeast(6f)
@@ -104,9 +106,9 @@ private fun ManhattanCanvas(points: List<OverBarPoint>) {
             val barH = ratio * chartHeight
             val left = idx * barSlot + (barSlot - barWidth) / 2f
             val top = size.height - barH
-            drawRect(color = PitchXColors.PitchXNeonGreen, topLeft = Offset(left, top), size = Size(barWidth, barH))
+            drawRect(color = neonGreen, topLeft = Offset(left, top), size = Size(barWidth, barH))
             if (pt.wicketsInOver > 0) {
-                drawCircle(color = PitchXColors.PitchXAccentRed, radius = 6f, center = Offset(left + barWidth / 2f, (top - 10f).coerceAtLeast(8f)))
+                drawCircle(color = accentRed, radius = 6f, center = Offset(left + barWidth / 2f, (top - 10f).coerceAtLeast(8f)))
             }
         }
     }
@@ -143,10 +145,12 @@ private fun WormLegend(inningsList: List<InningsAnalyticsUiModel>) {
 private fun WormCanvas(inningsList: List<InningsAnalyticsUiModel>) {
     val maxOvers = (inningsList.maxOfOrNull { it.worm.size } ?: 1).coerceAtLeast(1)
     val maxRuns = (inningsList.flatMap { it.worm }.maxOfOrNull { it.cumulativeRuns } ?: 10).coerceAtLeast(10)
+    val neonGreen = PitchXColors.PitchXNeonGreen
+    val accentRed = PitchXColors.PitchXAccentRed
     Canvas(modifier = Modifier.fillMaxWidth().height(160.dp)) {
         inningsList.forEachIndexed { idx, inn ->
-            val color = if (idx % 2 == 0) PitchXColors.PitchXNeonGreen else Color(0xFF40C4FF)
-            drawWormLine(inn.worm, maxOvers, maxRuns, color)
+            val color = if (idx % 2 == 0) neonGreen else Color(0xFF40C4FF)
+            drawWormLine(inn.worm, maxOvers, maxRuns, color, accentRed)
         }
     }
 }
@@ -155,7 +159,8 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawWormLine(
     points: List<WormPoint>,
     maxOvers: Int,
     maxRuns: Int,
-    lineColor: Color
+    lineColor: Color,
+    wicketColor: Color
 ) {
     if (points.isEmpty()) return
     val path = Path().apply { moveTo(0f, size.height) }
@@ -163,7 +168,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawWormLine(
         val x = (pt.overNumber.toFloat() / maxOvers.toFloat()) * size.width
         val y = size.height - ((pt.cumulativeRuns.coerceAtLeast(0).toFloat() / maxRuns.toFloat()) * size.height)
         path.lineTo(x, y)
-        if (pt.wicketsInOver > 0) drawCircle(PitchXColors.PitchXAccentRed, radius = 5f, center = Offset(x, y))
+        if (pt.wicketsInOver > 0) drawCircle(wicketColor, radius = 5f, center = Offset(x, y))
     }
     drawPath(path = path, color = lineColor, style = Stroke(width = 4f))
 }

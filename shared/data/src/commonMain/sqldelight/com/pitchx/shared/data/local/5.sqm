@@ -1,0 +1,66 @@
+-- PitchX Migration 5.sqm: Social profiles, follows, linked participants, career stats & certificates
+ALTER TABLE player_record ADD COLUMN linked_user_id TEXT;
+
+CREATE TABLE local_user_profile (
+    user_id TEXT NOT NULL PRIMARY KEY,
+    username TEXT NOT NULL,
+    display_name TEXT NOT NULL,
+    bio TEXT NOT NULL DEFAULT '',
+    city TEXT NOT NULL DEFAULT '',
+    batting_style TEXT NOT NULL DEFAULT '',
+    bowling_style TEXT NOT NULL DEFAULT '',
+    is_profile_public INTEGER NOT NULL DEFAULT 1,
+    show_imported_stats INTEGER NOT NULL DEFAULT 1,
+    allow_followers INTEGER NOT NULL DEFAULT 1,
+    updated_at INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE local_follow (
+    follower_id TEXT NOT NULL,
+    following_id TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (follower_id, following_id)
+);
+
+CREATE TABLE local_feed_match (
+    match_id TEXT NOT NULL PRIMARY KEY,
+    title TEXT NOT NULL,
+    format TEXT NOT NULL,
+    result_summary TEXT NOT NULL,
+    team_a_score TEXT NOT NULL,
+    team_b_score TEXT NOT NULL,
+    played_at INTEGER NOT NULL,
+    participants_json TEXT NOT NULL
+);
+
+CREATE TABLE local_career_stat_record (
+    id TEXT NOT NULL PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    source TEXT NOT NULL,
+    format TEXT NOT NULL,
+    matches INTEGER NOT NULL DEFAULT 0,
+    innings INTEGER NOT NULL DEFAULT 0,
+    runs_scored INTEGER NOT NULL DEFAULT 0,
+    high_score INTEGER NOT NULL DEFAULT 0,
+    fifties INTEGER NOT NULL DEFAULT 0,
+    hundreds INTEGER NOT NULL DEFAULT 0,
+    fours INTEGER NOT NULL DEFAULT 0,
+    sixes INTEGER NOT NULL DEFAULT 0,
+    wickets_taken INTEGER NOT NULL DEFAULT 0,
+    best_bowling TEXT NOT NULL DEFAULT '0/0',
+    economy_rate REAL NOT NULL DEFAULT 0.0,
+    catches INTEGER NOT NULL DEFAULT 0,
+    imported_payload_json TEXT,
+    updated_at INTEGER NOT NULL DEFAULT 0,
+    UNIQUE(user_id, source, format)
+);
+
+CREATE TABLE local_player_certificate (
+    id TEXT NOT NULL PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    title TEXT NOT NULL,
+    category TEXT NOT NULL,
+    match_id TEXT,
+    awarded_at INTEGER NOT NULL,
+    detail TEXT NOT NULL DEFAULT ''
+);

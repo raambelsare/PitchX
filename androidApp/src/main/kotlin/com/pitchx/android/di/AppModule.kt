@@ -1,6 +1,8 @@
 package com.pitchx.android.di
 
 import com.pitchx.android.BuildConfig
+import com.pitchx.android.account.AccountHubViewModel
+import com.pitchx.android.account.PublicUserProfileViewModel
 import com.pitchx.android.auth.AndroidSessionStorage
 import com.pitchx.android.auth.AuthViewModel
 import com.pitchx.android.home.HomeDashboardViewModel
@@ -29,7 +31,9 @@ val androidAppModule = module {
     single<SessionStorage> { AndroidSessionStorage(androidContext()) }
 
     viewModel { AuthViewModel(get(), get()) }
-    viewModel { HomeDashboardViewModel(get(), get(), get(), get(), get()) }
+    viewModel { HomeDashboardViewModel(get(), get(), get(), get(), get(), get()) }
+    viewModel { AccountHubViewModel(get(), get(), get(), get()) }
+    viewModel { PublicUserProfileViewModel(get()) }
     viewModel { MatchListViewModel(get(), authRepository = get(), matchSyncRepository = get()) }
     viewModel { MatchSetupViewModel(get(), get(), get(), get(), tournamentRepository = get()) }
     viewModel { ScoringViewModel(get(), get()) }

@@ -1,4 +1,4 @@
-# PitchX 2.0 — Sprint 1 QA Checklist
+# PitchX — Sprint 1 QA Checklist
 
 ## 1. Automated Verification
 

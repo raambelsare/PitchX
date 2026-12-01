@@ -1,4 +1,4 @@
-# PitchX 2.0 Database Migrations
+# PitchX Database Migrations
 
 This directory contains version-controlled SQL migrations for Supabase Postgres backend.
 

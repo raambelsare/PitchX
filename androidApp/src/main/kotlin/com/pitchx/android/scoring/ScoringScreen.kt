@@ -10,17 +10,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pitchx.android.ui.theme.LocalPitchXHapticsEnabled
 import com.pitchx.android.ui.theme.PitchXColors
 import com.pitchx.shared.domain.model.scoring.WicketType
-
-val PitchXDarkBg = PitchXColors.PitchXOledBlack
-val PitchXCardBg = PitchXColors.PitchXCardSurface
-val PitchXNeonGreen = PitchXColors.PitchXVoltGreen
-val PitchXAccentRed = PitchXColors.PitchXAccentRed
-val PitchXKeypadBg = PitchXColors.PitchXCardElevated
 
 @Composable
 fun ScoringScreen(
@@ -29,9 +26,9 @@ fun ScoringScreen(
     modifier: Modifier = Modifier,
     onOpenScorecard: () -> Unit = {}
 ) {
-    Box(modifier = modifier.fillMaxSize().background(PitchXDarkBg).systemBarsPadding()) {
+    Box(modifier = modifier.fillMaxSize().background(PitchXColors.PitchXOledBlack).systemBarsPadding()) {
         if (uiState.isLoading) {
-            CircularProgressIndicator(modifier = Modifier.align(Alignment.Center), color = PitchXNeonGreen)
+            CircularProgressIndicator(modifier = Modifier.align(Alignment.Center), color = PitchXColors.PitchXVoltGreen)
         } else {
             ScoringMainColumn(uiState, onIntent, onOpenScorecard)
         }
@@ -56,9 +53,9 @@ private fun ScoringMainColumn(uiState: ScoringUiState, onIntent: (ScoringIntent)
 private fun ScoringErrorSnackbar(message: String, onDismiss: () -> Unit, modifier: Modifier) {
     Snackbar(
         modifier = modifier.padding(16.dp),
-        action = { TextButton(onClick = onDismiss) { Text("DISMISS", color = PitchXNeonGreen, fontWeight = FontWeight.Bold) } },
-        containerColor = Color(0xFF2C1E20),
-        contentColor = PitchXAccentRed
+        action = { TextButton(onClick = onDismiss) { Text("DISMISS", color = PitchXColors.PitchXVoltGreen, fontWeight = FontWeight.Bold) } },
+        containerColor = PitchXColors.PitchXCardSurface,
+        contentColor = PitchXColors.PitchXAccentRed
     ) { Text(message, fontWeight = FontWeight.SemiBold) }
 }
 
@@ -66,7 +63,7 @@ private fun ScoringErrorSnackbar(message: String, onDismiss: () -> Unit, modifie
 fun CurrentOverStrip(uiState: ScoringUiState) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = PitchXCardBg),
+        colors = CardDefaults.cardColors(containerColor = PitchXColors.PitchXCardSurface),
         border = BorderStroke(1.dp, PitchXColors.PitchXHairlineBorder),
         shape = RoundedCornerShape(20.dp)
     ) {
@@ -86,12 +83,16 @@ private fun OverBallsRow(balls: List<BallSummaryUiModel>) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         balls.forEach { ball ->
             val bg = when {
-                ball.isWicket -> PitchXAccentRed
-                ball.isBoundary -> PitchXNeonGreen
+                ball.isWicket -> PitchXColors.PitchXAccentRed
+                ball.isBoundary -> PitchXColors.PitchXVoltGreen
                 ball.isExtra -> PitchXColors.PitchXWarningAmber
                 else -> PitchXColors.PitchXCardElevated
             }
-            val txtColor = if (ball.isBoundary) Color.Black else Color.White
+            val txtColor = when {
+                ball.isBoundary -> Color.Black
+                ball.isWicket || ball.isExtra -> Color.White
+                else -> PitchXColors.PitchXTextPrimary
+            }
             Box(modifier = Modifier.size(28.dp).background(bg, CircleShape), contentAlignment = Alignment.Center) {
                 Text(ball.displayLabel, color = txtColor, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             }
@@ -105,34 +106,22 @@ fun ScoringKeypad(
     canUndo: Boolean,
     onIntent: (ScoringIntent) -> Unit
 ) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            KeypadButton("0", modifier = Modifier.weight(1f), isEnabled = isEnabled) { onIntent(ScoringIntent.RecordRuns(0)) }
-            KeypadButton("1", modifier = Modifier.weight(1f), isEnabled = isEnabled) { onIntent(ScoringIntent.RecordRuns(1)) }
-            KeypadButton("2", modifier = Modifier.weight(1f), isEnabled = isEnabled) { onIntent(ScoringIntent.RecordRuns(2)) }
-            KeypadButton("3", modifier = Modifier.weight(1f), isEnabled = isEnabled) { onIntent(ScoringIntent.RecordRuns(3)) }
+            listOf(0, 1, 2, 3).forEach { r ->
+                KeypadButton("$r", modifier = Modifier.weight(1f), isEnabled = isEnabled) { onIntent(ScoringIntent.RecordRuns(r)) }
+            }
         }
-
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            KeypadButton("4", modifier = Modifier.weight(1f), isEnabled = isEnabled, textColor = PitchXNeonGreen) { onIntent(ScoringIntent.RecordRuns(4)) }
-            KeypadButton("6", modifier = Modifier.weight(1f), isEnabled = isEnabled, textColor = PitchXNeonGreen) { onIntent(ScoringIntent.RecordRuns(6)) }
-            KeypadButton("WIDE", modifier = Modifier.weight(1f), isEnabled = isEnabled, textColor = Color(0xFFFFA000)) { onIntent(ScoringIntent.RecordWide) }
-            KeypadButton("NO BALL", modifier = Modifier.weight(1f), isEnabled = isEnabled, textColor = Color(0xFFFFA000)) { onIntent(ScoringIntent.RecordNoBall) }
+            KeypadButton("4", modifier = Modifier.weight(1f), isEnabled = isEnabled, textColor = PitchXColors.PitchXVoltGreen) { onIntent(ScoringIntent.RecordRuns(4)) }
+            KeypadButton("6", modifier = Modifier.weight(1f), isEnabled = isEnabled, textColor = PitchXColors.PitchXVoltGreen) { onIntent(ScoringIntent.RecordRuns(6)) }
+            KeypadButton("WIDE", modifier = Modifier.weight(1f), isEnabled = isEnabled, textColor = PitchXColors.PitchXWarningAmber) { onIntent(ScoringIntent.RecordWide) }
+            KeypadButton("NO BALL", modifier = Modifier.weight(1f), isEnabled = isEnabled, textColor = PitchXColors.PitchXWarningAmber) { onIntent(ScoringIntent.RecordNoBall) }
         }
-
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            KeypadButton("BYE/LB", modifier = Modifier.weight(1f), isEnabled = isEnabled) {
-                onIntent(ScoringIntent.PromptCustomRuns(ExtraTypePrompt.BYE))
-            }
-            KeypadButton("WICKET", modifier = Modifier.weight(1.5f), isEnabled = isEnabled, textColor = PitchXAccentRed) {
-                onIntent(ScoringIntent.PromptWicket(WicketType.BOWLED))
-            }
-            KeypadButton("UNDO", modifier = Modifier.weight(1f), isEnabled = canUndo, textColor = Color(0xFF90CAF9)) {
-                onIntent(ScoringIntent.UndoLastAction)
-            }
+            KeypadButton("BYE/LB", modifier = Modifier.weight(1f), isEnabled = isEnabled) { onIntent(ScoringIntent.PromptCustomRuns(ExtraTypePrompt.BYE)) }
+            KeypadButton("WICKET", modifier = Modifier.weight(1.5f), isEnabled = isEnabled, textColor = PitchXColors.PitchXAccentRed) { onIntent(ScoringIntent.PromptWicket(WicketType.BOWLED)) }
+            KeypadButton("UNDO", modifier = Modifier.weight(1f), isEnabled = canUndo, textColor = if (PitchXColors.PitchXIsDark) Color(0xFF90CAF9) else Color(0xFF1D4ED8)) { onIntent(ScoringIntent.UndoLastAction) }
         }
     }
 }
@@ -142,23 +131,29 @@ fun KeypadButton(
     text: String,
     modifier: Modifier = Modifier,
     isEnabled: Boolean = true,
-    textColor: Color = Color.White,
+    textColor: Color? = null,
     onClick: () -> Unit
 ) {
+    val haptic = LocalHapticFeedback.current
+    val hapticsOn = LocalPitchXHapticsEnabled.current
+    val resolvedColor = textColor ?: PitchXColors.PitchXTextPrimary
     Button(
-        onClick = onClick,
+        onClick = {
+            if (hapticsOn) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            onClick()
+        },
         modifier = modifier.height(54.dp),
         enabled = isEnabled,
         colors = ButtonDefaults.buttonColors(
-            containerColor = PitchXKeypadBg,
-            disabledContainerColor = Color(0xFF0A0B0F)
+            containerColor = PitchXColors.PitchXCardElevated,
+            disabledContainerColor = PitchXColors.PitchXCardSurface
         ),
         border = BorderStroke(1.dp, PitchXColors.PitchXHairlineBorder),
         shape = RoundedCornerShape(16.dp)
     ) {
         Text(
             text = text,
-            color = if (isEnabled) textColor else PitchXColors.PitchXTextSecondary,
+            color = if (isEnabled) resolvedColor else PitchXColors.PitchXTextSecondary,
             fontSize = 15.sp,
             fontWeight = FontWeight.Bold
         )

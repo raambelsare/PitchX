@@ -1,4 +1,4 @@
-# PitchX 2.0 — Supabase Database & Auth Setup Guide
+# PitchX — Supabase Database & Auth Setup Guide
 
 PitchX works **100% offline** by default. When you are ready to enable cloud sync, multi-device restore, Email OTP, Google Sign-In, Apple Sign-In, and live public spectator mode, follow these steps.
 

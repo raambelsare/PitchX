@@ -18,6 +18,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.*
 import androidx.navigation.navArgument
+import com.pitchx.android.account.*
 import com.pitchx.android.auth.AuthScreen
 import com.pitchx.android.auth.AuthViewModel
 import com.pitchx.android.home.HomeDashboardScreen
@@ -47,6 +48,9 @@ object PitchXRoutes {
     const val MATCH_LIST = "match_list"
     const val MATCH_SETUP = "match_setup?tournamentId={tournamentId}&fixtureId={fixtureId}&teamA={teamA}&teamB={teamB}&preset={preset}"
     const val AUTH = "auth"
+    const val ACCOUNT = "account"
+    const val SETTINGS = "settings"
+    const val PUBLIC_PROFILE = "public_profile/{userId}"
     const val SCORING = "scoring/{matchId}"
     const val SCORECARD = "scorecard/{matchId}?readOnly={readOnly}"
     const val PLAYERS = "players"
@@ -70,6 +74,7 @@ object PitchXRoutes {
     fun scoringRoute(matchId: String): String = "scoring/$matchId"
     fun scorecardRoute(matchId: String, readOnly: Boolean = false): String = "scorecard/$matchId?readOnly=$readOnly"
     fun playerProfileRoute(playerId: String): String = "player/${Uri.encode(playerId)}"
+    fun publicProfileRoute(userId: String): String = "public_profile/${Uri.encode(userId)}"
     fun tournamentDetailRoute(tournamentId: String): String = "tournament/$tournamentId"
 }
 
@@ -133,6 +138,11 @@ private fun NavGraphBuilder.addTopLevelTabRoutes(navController: NavHostControlle
 
 private fun NavGraphBuilder.addFocusedDetailRoutes(navController: NavHostController) {
     composable(PitchXRoutes.AUTH) { AuthRoute(onBack = { navController.popBackStack() }) }
+    composable(PitchXRoutes.ACCOUNT) { AccountHubRoute(navController) }
+    composable(PitchXRoutes.SETTINGS) { SettingsRoute(navController) }
+    composable(PitchXRoutes.PUBLIC_PROFILE, listOf(navArgument("userId") { type = NavType.StringType })) { entry ->
+        PublicProfileRoute(entry.arguments?.getString("userId") ?: return@composable) { navController.popBackStack() }
+    }
     addMatchSetupRoute(navController)
     composable(PitchXRoutes.SCORING, listOf(navArgument("matchId") { type = NavType.StringType })) { entry ->
         val matchId = entry.arguments?.getString("matchId") ?: return@composable
@@ -186,6 +196,7 @@ private fun HomeDashboardRoute(navController: NavHostController) {
     LaunchedEffect(vm) { vm.spectatorMatchId.collect { navController.navigate(PitchXRoutes.scorecardRoute(it, readOnly = true)) } }
     HomeDashboardScreen(
         uiState = uiState,
+        onSelectTopTab = vm::selectTopTab,
         onStartMatch = { preset -> navController.navigate(PitchXRoutes.matchSetupRoute(preset = preset)) },
         onNewTournament = { navController.navigate(PitchXRoutes.CREATE_TOURNAMENT) },
         onOpenWatchDialog = vm::openWatchDialog,
@@ -197,8 +208,78 @@ private fun HomeDashboardRoute(navController: NavHostController) {
         onOpenMatchesTab = { navController.navigate(PitchXRoutes.MATCH_LIST) },
         onOpenTournamentsTab = { navController.navigate(PitchXRoutes.TOURNAMENTS) },
         onOpenPlayersTab = { navController.navigate(PitchXRoutes.PLAYERS) },
-        onOpenAuth = { navController.navigate(PitchXRoutes.AUTH) },
-        onSyncNow = vm::syncNow
+        onOpenAuth = { navController.navigate(PitchXRoutes.ACCOUNT) },
+        onSyncNow = vm::syncNow,
+        onOpenFindPlayers = vm::openFindPlayers,
+        onDismissFindPlayers = vm::dismissFindPlayers,
+        onPlayerSearchChange = vm::updatePlayerSearchQuery,
+        onToggleFollow = vm::toggleFollow,
+        onOpenLinkedProfile = { navController.navigate(PitchXRoutes.publicProfileRoute(it)) }
+    )
+}
+
+@Composable
+private fun AccountHubRoute(navController: NavHostController) {
+    val vm: AccountHubViewModel = koinViewModel()
+    val state by vm.uiState.collectAsState()
+    AccountHubScreen(
+        uiState = state,
+        onSelectMode = vm::selectMode,
+        onProfileChange = vm::updateProfileDraft,
+        onSaveProfile = vm::saveProfile,
+        onOpenUploadStats = vm::openUploadSheet,
+        onOpenImportCricHeroes = vm::openImportSheet,
+        onOpenSettings = { navController.navigate(PitchXRoutes.SETTINGS) },
+        onOpenCloudSignIn = { navController.navigate(PitchXRoutes.AUTH) },
+        onDismissUploadStats = vm::dismissUploadSheet,
+        onSelectUploadFormat = vm::selectUploadFormat,
+        onUploadDraftChange = vm::updateUploadDraft,
+        onSaveUploadedStats = vm::saveUploadedStats,
+        onDismissImportCricHeroes = vm::dismissImportSheet,
+        onImportRawChange = vm::updateImportRawText,
+        onImportDraftChange = vm::updateImportDraft,
+        onParsePreview = vm::parseCricHeroesPreview,
+        onConfirmImport = vm::confirmCricHeroesImport,
+        onBack = { navController.popBackStack() }
+    )
+}
+
+@Composable
+private fun SettingsRoute(navController: NavHostController) {
+    val vm: AccountHubViewModel = koinViewModel()
+    val state by vm.uiState.collectAsState()
+    SettingsScreen(
+        uiState = state,
+        onSelectTheme = vm::updateThemeMode,
+        onOpenImportCricHeroes = vm::openImportSheet,
+        onPrivacyChange = vm::togglePrivacySetting,
+        onPreferencesChange = vm::updatePreferences,
+        onExportJson = vm::exportUserDataJson,
+        onConsumeExportedJson = vm::consumeExportedJson,
+        onSignOutOrSignIn = {
+            if (state.authState is com.pitchx.shared.domain.repository.AuthState.SignedIn) vm.signOut()
+            else navController.navigate(PitchXRoutes.AUTH)
+        },
+        onDismissImport = vm::dismissImportSheet,
+        onImportRawChange = vm::updateImportRawText,
+        onImportDraftChange = vm::updateImportDraft,
+        onParsePreview = vm::parseCricHeroesPreview,
+        onConfirmImport = vm::confirmCricHeroesImport,
+        onBack = { navController.popBackStack() }
+    )
+}
+
+@Composable
+private fun PublicProfileRoute(userId: String, onBack: () -> Unit) {
+    val vm: PublicUserProfileViewModel = koinViewModel()
+    val state by vm.uiState.collectAsState()
+    LaunchedEffect(userId) { vm.load(userId) }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    PublicUserProfileScreen(
+        uiState = state,
+        onToggleFollow = vm::toggleFollow,
+        onShareCertificate = { cert -> CertificateCardRenderer.launchShareCertificate(ctx, cert, (state as? PublicProfileUiState.Content)?.bundle?.profile?.displayName ?: "Player") },
+        onBack = onBack
     )
 }
 

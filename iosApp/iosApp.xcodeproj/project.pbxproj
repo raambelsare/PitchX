@@ -19,6 +19,10 @@
 		1000000A0000000000000001 /* CreateTournamentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2000000A0000000000000001 /* CreateTournamentView.swift */; };
 		1000000B0000000000000001 /* TournamentDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2000000B0000000000000001 /* TournamentDetailView.swift */; };
 		1000000C0000000000000001 /* BentoComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2000000C0000000000000001 /* BentoComponents.swift */; };
+		1000000D0000000000000001 /* PublicProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2000000D0000000000000001 /* PublicProfileView.swift */; };
+		1000000E0000000000000001 /* AccountView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2000000E0000000000000001 /* AccountView.swift */; };
+		1000000F0000000000000001 /* AccountSheetsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2000000F0000000000000001 /* AccountSheetsView.swift */; };
+		100000100000000000000001 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000100000000000000001 /* SettingsView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -35,6 +39,10 @@
 		2000000A0000000000000001 /* CreateTournamentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreateTournamentView.swift; sourceTree = "<group>"; };
 		2000000B0000000000000001 /* TournamentDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TournamentDetailView.swift; sourceTree = "<group>"; };
 		2000000C0000000000000001 /* BentoComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BentoComponents.swift; sourceTree = "<group>"; };
+		2000000D0000000000000001 /* PublicProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PublicProfileView.swift; sourceTree = "<group>"; };
+		2000000E0000000000000001 /* AccountView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountView.swift; sourceTree = "<group>"; };
+		2000000F0000000000000001 /* AccountSheetsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountSheetsView.swift; sourceTree = "<group>"; };
+		200000100000000000000001 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -71,6 +79,10 @@
 				2000000A0000000000000001 /* CreateTournamentView.swift */,
 				2000000B0000000000000001 /* TournamentDetailView.swift */,
 				2000000C0000000000000001 /* BentoComponents.swift */,
+				2000000D0000000000000001 /* PublicProfileView.swift */,
+				2000000E0000000000000001 /* AccountView.swift */,
+				2000000F0000000000000001 /* AccountSheetsView.swift */,
+				200000100000000000000001 /* SettingsView.swift */,
 			);
 			path = iosApp;
 			sourceTree = "<group>";
@@ -147,6 +159,10 @@
 				1000000A0000000000000001 /* CreateTournamentView.swift in Sources */,
 				1000000B0000000000000001 /* TournamentDetailView.swift in Sources */,
 				1000000C0000000000000001 /* BentoComponents.swift in Sources */,
+				1000000D0000000000000001 /* PublicProfileView.swift in Sources */,
+				1000000E0000000000000001 /* AccountView.swift in Sources */,
+				1000000F0000000000000001 /* AccountSheetsView.swift in Sources */,
+				100000100000000000000001 /* SettingsView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

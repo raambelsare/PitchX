@@ -65,7 +65,7 @@ struct BentoHeroCard: View {
                             .foregroundColor(Color.white.opacity(0.78))
                         Text(heroTitle)
                             .font(.title2.weight(.heavy))
-                            .foregroundColor(PitchXTheme.textPrimary)
+                            .foregroundColor(.white)
                             .multilineTextAlignment(.leading)
                     }
                     Spacer()
@@ -157,7 +157,7 @@ struct BentoSparklineView: View {
             HStack(alignment: .bottom, spacing: 3) {
                 ForEach(Array([0.45, 0.75, 0.55, 1.0, 0.7].enumerated()), id: \.offset) { idx, frac in
                     RoundedRectangle(cornerRadius: 2)
-                        .fill(idx == 3 ? PitchXTheme.voltGreen : Color(hex: 0x283040))
+                        .fill(idx == 3 ? PitchXTheme.voltGreen : PitchXTheme.sparkInactive)
                         .frame(width: 6, height: 20 * frac)
                 }
             }
@@ -180,7 +180,7 @@ struct BentoSparklineView: View {
                         ForEach(0..<5, id: \.self) { col in
                             let active = (row == 1 && col >= 2) || (row == 0 && col == 4)
                             Circle()
-                                .fill(active ? PitchXTheme.voltGreen : Color(hex: 0x283040))
+                                .fill(active ? PitchXTheme.voltGreen : PitchXTheme.sparkInactive)
                                 .frame(width: 5, height: 5)
                         }
                     }
@@ -233,11 +233,11 @@ struct BentoWideActionRow: View {
                 Spacer()
                 ZStack {
                     Circle()
-                        .fill(accentVolt ? PitchXTheme.voltGreen : Color.white)
+                        .fill(accentVolt ? PitchXTheme.voltGreen : PitchXTheme.textPrimary)
                         .frame(width: 38, height: 38)
                     Image(systemName: "arrow.up.right")
                         .font(.system(size: 13, weight: .bold))
-                        .foregroundColor(.black)
+                        .foregroundColor(accentVolt ? .black : PitchXTheme.oledBlack)
                 }
             }
             .padding(16)
@@ -277,8 +277,8 @@ struct FloatingPillNavBar: View {
             }
         }
         .padding(6)
-        .background(Color(hex: 0x0D0E12))
-        .overlay(RoundedRectangle(cornerRadius: 32).stroke(Color(hex: 0x1F232E), lineWidth: 1))
+        .background(PitchXTheme.navBarSurface)
+        .overlay(RoundedRectangle(cornerRadius: 32).stroke(PitchXTheme.navBarBorder, lineWidth: 1))
         .cornerRadius(32)
         .padding(.horizontal, 16)
         .padding(.bottom, 12)

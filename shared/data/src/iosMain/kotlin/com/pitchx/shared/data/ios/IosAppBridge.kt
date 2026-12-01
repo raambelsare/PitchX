@@ -5,6 +5,9 @@ import com.pitchx.shared.core.result.PitchXError
 import com.pitchx.shared.core.result.PitchXResult
 import com.pitchx.shared.domain.engine.*
 import com.pitchx.shared.domain.model.scoring.*
+import com.pitchx.shared.domain.model.settings.ThemeMode
+import com.pitchx.shared.domain.model.settings.UserPreferences
+import com.pitchx.shared.domain.model.social.*
 import com.pitchx.shared.domain.model.tournament.*
 import com.pitchx.shared.domain.repository.*
 import com.pitchx.shared.domain.util.IdGenerator
@@ -39,14 +42,87 @@ data class IosTournamentDetailBundle(
     val leaderboards: TournamentLeaderboards
 )
 
+data class IosFeedBundle(
+    val items: List<FeedMatchItem>,
+    val followingIds: Set<String>
+)
+
+data class IosAccountBundle(
+    val profile: UserProfile,
+    val verifiedStats: PlayerCareerStats,
+    val statRecords: List<CareerStatRecord>,
+    val certificates: List<PlayerCertificate>,
+    val preferences: UserPreferences,
+    val authStatus: IosAuthStatus
+)
+
 class IosAppBridge : KoinComponent {
     private val matchScoringRepository: MatchScoringRepository by inject()
     private val eventStore: EventStore by inject()
     private val playerRepository: PlayerRepository by inject()
     private val authRepository: AuthRepository by inject()
     private val tournamentRepository: TournamentRepository by inject()
+    private val settingsRepository: SettingsRepository by inject()
+    private val socialFeedRepository: SocialFeedRepository by inject()
+    private val accountProfileRepository: AccountProfileRepository by inject()
     private val supabaseConfig: SupabaseConfig by inject()
     private val idGenerator: IdGenerator by inject()
+
+    suspend fun getPreferences(): UserPreferences = settingsRepository.getPreferences()
+
+    suspend fun updateThemeMode(mode: ThemeMode): UserPreferences {
+        settingsRepository.updateThemeMode(mode)
+        return settingsRepository.getPreferences()
+    }
+
+    suspend fun updatePreferences(preferences: UserPreferences): UserPreferences {
+        settingsRepository.updatePreferences(preferences)
+        return settingsRepository.getPreferences()
+    }
+
+    suspend fun loadSocialFeed(): IosFeedBundle {
+        socialFeedRepository.refreshFeed()
+        return IosFeedBundle(
+            items = socialFeedRepository.observeFeed().first(),
+            followingIds = socialFeedRepository.observeFollowingIds().first()
+        )
+    }
+
+    suspend fun searchUsers(query: String): List<UserProfile> =
+        (socialFeedRepository.searchUsers(query) as? PitchXResult.Success)?.data.orEmpty()
+
+    suspend fun toggleFollow(targetUserId: String): Boolean =
+        (socialFeedRepository.toggleFollow(targetUserId) as? PitchXResult.Success)?.data ?: false
+
+    suspend fun loadPublicProfile(userId: String): PublicPlayerProfileBundle? =
+        (socialFeedRepository.loadPublicProfile(userId) as? PitchXResult.Success)?.data
+
+    suspend fun loadAccountBundle(preset: MatchPreset? = null): IosAccountBundle {
+        accountProfileRepository.loadInitialData()
+        val profile = accountProfileRepository.observeMyProfile().first()
+        val records = accountProfileRepository.observeCareerStatRecords().first()
+        val certs = accountProfileRepository.observeCertificates().first()
+        val prefs = settingsRepository.getPreferences()
+        val authStatus = getAuthStatus()
+        val completed = (tournamentRepository.getCompletedMatchStates() as? ScoringResult.Success)?.value.orEmpty()
+        val verified = CareerStatsAggregator.aggregate(profile.userId, profile.displayName, completed, preset)
+        return IosAccountBundle(profile, verified, records, certs, prefs, authStatus)
+    }
+
+    suspend fun saveProfile(profile: UserProfile): UserProfile? =
+        (accountProfileRepository.saveProfile(profile) as? PitchXResult.Success)?.data
+
+    suspend fun upsertCareerStatRecord(record: CareerStatRecord): Boolean =
+        accountProfileRepository.upsertCareerStatRecord(record) is PitchXResult.Success
+
+    suspend fun previewCricHeroesImport(rawInput: String?, manualFallback: CareerStatRecord?): CricHeroesImportPreview? =
+        (accountProfileRepository.importCricHeroesData(rawInput, manualFallback) as? PitchXResult.Success)?.data
+
+    suspend fun confirmCricHeroesImport(preview: CricHeroesImportPreview): Boolean =
+        accountProfileRepository.confirmCricHeroesImport(preview) is PitchXResult.Success
+
+    suspend fun exportUserDataJson(): String =
+        (accountProfileRepository.exportUserDataJson() as? PitchXResult.Success)?.data ?: "{}"
 
     suspend fun loadDashboard(): DashboardUiModel {
         val matches = matchScoringRepository.observeMatchSummaries().first()

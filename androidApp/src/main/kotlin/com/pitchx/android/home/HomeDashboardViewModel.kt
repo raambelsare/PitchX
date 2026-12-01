@@ -2,20 +2,32 @@ package com.pitchx.android.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.pitchx.shared.core.result.PitchXResult
 import com.pitchx.shared.domain.engine.DashboardProjector
 import com.pitchx.shared.domain.engine.DashboardUiModel
 import com.pitchx.shared.domain.model.scoring.ScoringResult
+import com.pitchx.shared.domain.model.social.FeedMatchItem
+import com.pitchx.shared.domain.model.social.UserProfile
 import com.pitchx.shared.domain.repository.*
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+
+enum class HomeTopTab(val label: String) { DASHBOARD("Dashboard"), FEED("Feed") }
 
 data class HomeDashboardScreenState(
     val dashboard: DashboardUiModel = DashboardUiModel(),
     val authState: AuthState = AuthState.SignedOut,
     val syncStatus: SyncStatus = SyncStatus(),
     val syncMessage: String? = null,
-    val showWatchDialog: Boolean = false
+    val showWatchDialog: Boolean = false,
+    val selectedTopTab: HomeTopTab = HomeTopTab.DASHBOARD,
+    val feedItems: List<FeedMatchItem> = emptyList(),
+    val followingIds: Set<String> = emptySet(),
+    val isFeedLoading: Boolean = false,
+    val showFindPlayersSheet: Boolean = false,
+    val playerSearchQuery: String = "",
+    val playerSearchResults: List<UserProfile> = emptyList()
 )
 
 class HomeDashboardViewModel(
@@ -24,6 +36,7 @@ class HomeDashboardViewModel(
     private val playerRepository: PlayerRepository,
     private val authRepository: AuthRepository,
     private val matchSyncRepository: MatchSyncRepository,
+    private val socialFeedRepository: SocialFeedRepository,
     private val coroutineScope: CoroutineScope? = null
 ) : ViewModel() {
 
@@ -40,14 +53,13 @@ class HomeDashboardViewModel(
         refreshPlayersCount()
         observeDashboard()
         observeCloud()
+        observeSocialFeed()
     }
 
     fun refreshPlayersCount() {
         scope.launch {
             val res = playerRepository.getAllPlayers()
-            if (res is ScoringResult.Success) {
-                playerCount.value = res.value.size
-            }
+            if (res is ScoringResult.Success) playerCount.value = res.value.size
         }
     }
 
@@ -57,26 +69,63 @@ class HomeDashboardViewModel(
                 matchScoringRepository.observeMatchSummaries(),
                 tournamentRepository.observeTournaments(),
                 playerCount
-            ) { matches, tournaments, players ->
-                DashboardProjector.project(matches, tournaments, players)
-            }.collect { model ->
-                _uiState.update { it.copy(dashboard = model) }
-            }
+            ) { matches, tournaments, players -> DashboardProjector.project(matches, tournaments, players) }
+                .collect { model -> _uiState.update { it.copy(dashboard = model) } }
         }
     }
 
     private fun observeCloud() {
         scope.launch {
             authRepository.getCurrentUser()
-            authRepository.observeAuthState().collect { auth ->
-                _uiState.update { it.copy(authState = auth) }
-            }
+            authRepository.observeAuthState().collect { auth -> _uiState.update { it.copy(authState = auth) } }
         }
         scope.launch {
             matchSyncRepository.refreshSyncStatus()
-            matchSyncRepository.observeSyncStatus().collect { sync ->
-                _uiState.update { it.copy(syncStatus = sync) }
-            }
+            matchSyncRepository.observeSyncStatus().collect { sync -> _uiState.update { it.copy(syncStatus = sync) } }
+        }
+    }
+
+    private fun observeSocialFeed() {
+        scope.launch {
+            socialFeedRepository.observeFeed().collect { items -> _uiState.update { it.copy(feedItems = items) } }
+        }
+        scope.launch {
+            socialFeedRepository.observeFollowingIds().collect { ids -> _uiState.update { it.copy(followingIds = ids) } }
+        }
+    }
+
+    fun selectTopTab(tab: HomeTopTab) {
+        _uiState.update { it.copy(selectedTopTab = tab) }
+        if (tab == HomeTopTab.FEED) refreshFeed()
+    }
+
+    fun refreshFeed() {
+        scope.launch {
+            _uiState.update { it.copy(isFeedLoading = true) }
+            socialFeedRepository.refreshFeed()
+            _uiState.update { it.copy(isFeedLoading = false) }
+        }
+    }
+
+    fun openFindPlayers() {
+        _uiState.update { it.copy(showFindPlayersSheet = true) }
+        updatePlayerSearchQuery(_uiState.value.playerSearchQuery)
+    }
+
+    fun dismissFindPlayers() = _uiState.update { it.copy(showFindPlayersSheet = false) }
+
+    fun updatePlayerSearchQuery(query: String) {
+        _uiState.update { it.copy(playerSearchQuery = query) }
+        scope.launch {
+            val res = socialFeedRepository.searchUsers(query)
+            if (res is PitchXResult.Success) _uiState.update { it.copy(playerSearchResults = res.data) }
+        }
+    }
+
+    fun toggleFollow(targetUserId: String) {
+        scope.launch {
+            socialFeedRepository.toggleFollow(targetUserId)
+            socialFeedRepository.refreshFeed()
         }
     }
 

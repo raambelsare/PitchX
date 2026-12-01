@@ -1,5 +1,6 @@
 package com.pitchx.android.scoring
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -16,124 +17,104 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.pitchx.android.ui.theme.PitchXColors
 
 @Composable
-fun ScoringDialogHost(
-    dialogState: ScoringDialogState,
-    onIntent: (ScoringIntent) -> Unit
-) {
+fun ScoringDialogHost(dialogState: ScoringDialogState, onIntent: (ScoringIntent) -> Unit) {
     when (dialogState) {
         ScoringDialogState.None -> Unit
-        is ScoringDialogState.SelectOpeners -> {
-            SelectOpenersDialog(dialogState, onIntent)
-        }
-        is ScoringDialogState.SelectBowler -> {
-            SelectBowlerDialog(dialogState, onIntent)
-        }
-        is ScoringDialogState.SelectNewBatter -> {
-            SelectNewBatterDialog(dialogState, onIntent)
-        }
-        is ScoringDialogState.DismissalDetailsPrompt -> {
-            DismissalPromptDialog(dialogState, onIntent)
-        }
-        is ScoringDialogState.CustomExtrasPrompt -> {
-            onIntent(ScoringIntent.DismissDialog)
-        }
-        is ScoringDialogState.RetireBatterPrompt -> {
-            RetireBatterDialog(dialogState, onIntent)
-        }
-        is ScoringDialogState.AdjustRulesPrompt -> {
-            AdjustRulesDialog(dialogState, onIntent)
+        is ScoringDialogState.SelectOpeners -> SelectOpenersDialog(dialogState, onIntent)
+        is ScoringDialogState.SelectBowler -> SelectBowlerDialog(dialogState, onIntent)
+        is ScoringDialogState.SelectNewBatter -> SelectNewBatterDialog(dialogState, onIntent)
+        is ScoringDialogState.DismissalDetailsPrompt -> DismissalPromptDialog(dialogState, onIntent)
+        is ScoringDialogState.CustomExtrasPrompt -> onIntent(ScoringIntent.DismissDialog)
+        is ScoringDialogState.RetireBatterPrompt -> RetireBatterDialog(dialogState, onIntent)
+        is ScoringDialogState.AdjustRulesPrompt -> AdjustRulesDialog(dialogState, onIntent)
+    }
+}
+
+@Composable
+fun SelectBowlerDialog(state: ScoringDialogState.SelectBowler, onIntent: (ScoringIntent) -> Unit) {
+    var selectedId by remember { mutableStateOf(state.availableBowlers.firstOrNull { it.isEnabled }?.playerId ?: "") }
+    PlayerSelectionDialog(
+        title = "Select Bowler for Next Over",
+        subtitle = null,
+        items = state.availableBowlers,
+        selectedId = selectedId,
+        confirmLabel = "Confirm Bowler",
+        canUndoLastBall = state.canUndoLastBall,
+        onSelect = { selectedId = it },
+        onConfirm = { if (selectedId.isNotEmpty()) onIntent(ScoringIntent.SubmitBowlerSelection(selectedId)) },
+        onUndo = { onIntent(ScoringIntent.UndoLastAction) }
+    )
+}
+
+@Composable
+fun SelectNewBatterDialog(state: ScoringDialogState.SelectNewBatter, onIntent: (ScoringIntent) -> Unit) {
+    var selectedId by remember { mutableStateOf(state.availableBatters.firstOrNull()?.playerId ?: "") }
+    PlayerSelectionDialog(
+        title = "New Batter Required",
+        subtitle = "Taking crease at: ${state.targetEndLabel}",
+        items = state.availableBatters,
+        selectedId = selectedId,
+        confirmLabel = "Confirm Batter",
+        canUndoLastBall = state.canUndoLastBall,
+        onSelect = { selectedId = it },
+        onConfirm = { if (selectedId.isNotEmpty()) onIntent(ScoringIntent.SubmitNewBatter(selectedId)) },
+        onUndo = { onIntent(ScoringIntent.UndoLastAction) }
+    )
+}
+
+@Composable
+private fun PlayerSelectionDialog(
+    title: String,
+    subtitle: String?,
+    items: List<PlayerSelectionUiModel>,
+    selectedId: String,
+    confirmLabel: String,
+    canUndoLastBall: Boolean,
+    onSelect: (String) -> Unit,
+    onConfirm: () -> Unit,
+    onUndo: () -> Unit
+) {
+    Dialog(onDismissRequest = {}, properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false)) {
+        Card(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            colors = CardDefaults.cardColors(containerColor = PitchXColors.PitchXCardSurface),
+            border = BorderStroke(1.dp, PitchXColors.PitchXHairlineBorder),
+            shape = RoundedCornerShape(24.dp)
+        ) {
+            Column(modifier = Modifier.padding(20.dp)) {
+                Text(title, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = PitchXColors.PitchXTextPrimary)
+                subtitle?.let { Text(it, fontSize = 14.sp, color = PitchXColors.PitchXVoltGreen, fontWeight = FontWeight.SemiBold) }
+                Spacer(modifier = Modifier.height(14.dp))
+                PickerItemsList(items, selectedId, onSelect)
+                Spacer(modifier = Modifier.height(14.dp))
+                PickerActions(confirmLabel, canUndoLastBall, onConfirm, onUndo)
+            }
         }
     }
 }
 
 @Composable
-fun SelectBowlerDialog(
-    state: ScoringDialogState.SelectBowler,
-    onIntent: (ScoringIntent) -> Unit
-) {
-    var selectedBowler by remember {
-        mutableStateOf(state.availableBowlers.firstOrNull { it.isEnabled }?.playerId ?: "")
-    }
-
-    Dialog(
-        onDismissRequest = {},
-        properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false)
-    ) {
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF1E222A)),
-            shape = RoundedCornerShape(16.dp)
-        ) {
-            Column(modifier = Modifier.padding(20.dp)) {
-                Text(
-                    text = "Select Bowler for Next Over",
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-
-                LazyColumn(modifier = Modifier.height(220.dp)) {
-                    items(state.availableBowlers) { bowler ->
-                        val isSelected = bowler.playerId == selectedBowler
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 4.dp)
-                                .background(
-                                    if (isSelected) Color(0xFF2C3240) else Color.Transparent,
-                                    RoundedCornerShape(8.dp)
-                                )
-                                .clickable(enabled = bowler.isEnabled) { selectedBowler = bowler.playerId }
-                                .padding(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            RadioButton(
-                                selected = isSelected,
-                                onClick = { selectedBowler = bowler.playerId },
-                                enabled = bowler.isEnabled
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Column {
-                                Text(
-                                    text = bowler.playerName,
-                                    color = if (bowler.isEnabled) Color.White else Color.Gray,
-                                    fontWeight = if (bowler.isEnabled) FontWeight.SemiBold else FontWeight.Normal
-                                )
-                                bowler.subtitle?.let {
-                                    Text(it, fontSize = 11.sp, color = Color.Gray)
-                                }
-                            }
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-                Button(
-                    onClick = {
-                        if (selectedBowler.isNotEmpty()) {
-                            onIntent(ScoringIntent.SubmitBowlerSelection(selectedBowler))
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00E676))
-                ) {
-                    Text("Confirm Bowler", color = Color.Black, fontWeight = FontWeight.Bold)
-                }
-
-                if (state.canUndoLastBall) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    OutlinedButton(
-                        onClick = { onIntent(ScoringIntent.UndoLastAction) },
-                        modifier = Modifier.fillMaxWidth(),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFF5252))
-                    ) {
-                        Text("Undo Last Ball", color = Color(0xFFFF5252), fontWeight = FontWeight.SemiBold)
-                    }
+private fun PickerItemsList(items: List<PlayerSelectionUiModel>, selectedId: String, onSelect: (String) -> Unit) {
+    LazyColumn(modifier = Modifier.height(220.dp)) {
+        items(items) { item ->
+            val selected = item.playerId == selectedId
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 4.dp)
+                    .background(if (selected) PitchXColors.PitchXCardElevated else Color.Transparent, RoundedCornerShape(10.dp))
+                    .clickable(enabled = item.isEnabled) { onSelect(item.playerId) }
+                    .padding(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                RadioButton(selected = selected, onClick = { onSelect(item.playerId) }, enabled = item.isEnabled)
+                Spacer(modifier = Modifier.width(8.dp))
+                Column {
+                    Text(item.playerName, color = if (item.isEnabled) PitchXColors.PitchXTextPrimary else PitchXColors.PitchXTextSecondary, fontWeight = if (item.isEnabled) FontWeight.SemiBold else FontWeight.Normal)
+                    item.subtitle?.let { Text(it, fontSize = 11.sp, color = PitchXColors.PitchXTextSecondary) }
                 }
             }
         }
@@ -141,83 +122,14 @@ fun SelectBowlerDialog(
 }
 
 @Composable
-fun SelectNewBatterDialog(
-    state: ScoringDialogState.SelectNewBatter,
-    onIntent: (ScoringIntent) -> Unit
-) {
-    var selectedBatter by remember {
-        mutableStateOf(state.availableBatters.firstOrNull()?.playerId ?: "")
+private fun PickerActions(confirmLabel: String, canUndo: Boolean, onConfirm: () -> Unit, onUndo: () -> Unit) {
+    Button(onClick = onConfirm, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = PitchXColors.PitchXVoltGreen)) {
+        Text(confirmLabel, color = Color.Black, fontWeight = FontWeight.Bold)
     }
-
-    Dialog(
-        onDismissRequest = {},
-        properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false)
-    ) {
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF1E222A)),
-            shape = RoundedCornerShape(16.dp)
-        ) {
-            Column(modifier = Modifier.padding(20.dp)) {
-                Text(
-                    text = "New Batter Required",
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
-                )
-                Text(
-                    text = "Taking crease at: ${state.targetEndLabel}",
-                    fontSize = 14.sp,
-                    color = Color(0xFF00E676),
-                    fontWeight = FontWeight.SemiBold
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-
-                LazyColumn(modifier = Modifier.height(220.dp)) {
-                    items(state.availableBatters) { batter ->
-                        val isSelected = batter.playerId == selectedBatter
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 4.dp)
-                                .background(if (isSelected) Color(0xFF2C3240) else Color.Transparent, RoundedCornerShape(8.dp))
-                                .clickable { selectedBatter = batter.playerId }
-                                .padding(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            RadioButton(selected = isSelected, onClick = { selectedBatter = batter.playerId })
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(batter.playerName, color = Color.White)
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-                Button(
-                    onClick = {
-                        if (selectedBatter.isNotEmpty()) {
-                            onIntent(ScoringIntent.SubmitNewBatter(selectedBatter))
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00E676))
-                ) {
-                    Text("Confirm Batter", color = Color.Black, fontWeight = FontWeight.Bold)
-                }
-
-                if (state.canUndoLastBall) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    OutlinedButton(
-                        onClick = { onIntent(ScoringIntent.UndoLastAction) },
-                        modifier = Modifier.fillMaxWidth(),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFF5252))
-                    ) {
-                        Text("Undo Last Ball", color = Color(0xFFFF5252), fontWeight = FontWeight.SemiBold)
-                    }
-                }
-            }
+    if (canUndo) {
+        Spacer(modifier = Modifier.height(8.dp))
+        OutlinedButton(onClick = onUndo, modifier = Modifier.fillMaxWidth(), border = BorderStroke(1.dp, PitchXColors.PitchXAccentRed)) {
+            Text("Undo Last Ball", color = PitchXColors.PitchXAccentRed, fontWeight = FontWeight.SemiBold)
         }
     }
 }

@@ -1,19 +1,28 @@
 import SwiftUI
 import PitchXShared
 
+enum HomeTopTab: String, CaseIterable {
+    case dashboard = "Dashboard"
+    case feed = "Feed"
+}
+
 struct HomeDashboardView: View {
     @Binding var selectedTab: PitchXTab
     private let bridge = IosAppBridge()
 
+    @State private var topTab: HomeTopTab = .dashboard
     @State private var dashboard: DashboardUiModel?
     @State private var authStatus: IosAuthStatus?
+    @State private var feedBundle: IosFeedBundle?
     @State private var showSetup = false
     @State private var setupPreset: MatchPreset = .box
     @State private var showCreateTournament = false
+    @State private var showFindPlayers = false
     @State private var showWatchAlert = false
     @State private var selectedScoringMatchId: String?
     @State private var selectedScorecardMatchId: String?
     @State private var selectedTournamentId: String?
+    @State private var selectedPublicUserId: String?
 
     var body: some View {
         NavigationStack {
@@ -22,26 +31,18 @@ struct HomeDashboardView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
                         headerRow
-                        if let dash = dashboard {
-                            heroCardSlot(dash.liveMatches.first)
-                            statsBentoGrid(dash.quickStats)
-                            quickStartSection
-                            if !dash.activeTournaments.isEmpty {
-                                activeTournamentsSection(dash.activeTournaments)
-                            }
-                            if !dash.recentCompletedMatches.isEmpty {
-                                recentResultsSection(dash.recentCompletedMatches)
-                            }
+                        topToggleBar
+                        if topTab == .dashboard {
+                            dashboardContent
                         } else {
-                            heroCardSlot(nil)
-                            ProgressView().tint(PitchXTheme.voltGreen)
-                                .frame(maxWidth: .infinity, minHeight: 100)
+                            feedContent
                         }
                     }
                     .padding(.horizontal, 16)
                     .padding(.top, 12)
-                    .padding(.bottom, 108)
+                    .padding(.bottom, 104)
                 }
+                .safeAreaInset(edge: .bottom) { Color.clear.frame(height: 24) }
                 .refreshable { await reload() }
             }
             .toolbar(.hidden, for: .navigationBar)
@@ -54,6 +55,9 @@ struct HomeDashboardView: View {
             .navigationDestination(item: $selectedTournamentId) { tid in
                 TournamentDetailView(tournamentId: tid)
             }
+            .navigationDestination(item: $selectedPublicUserId) { uid in
+                PublicUserProfileView(userId: uid)
+            }
             .sheet(isPresented: $showSetup, onDismiss: { Task { await reload() } }) {
                 MatchSetupView(initialPreset: setupPreset) { createdId in
                     showSetup = false
@@ -65,6 +69,15 @@ struct HomeDashboardView: View {
                     showCreateTournament = false
                     selectedTournamentId = createdId
                 }
+            }
+            .sheet(isPresented: $showFindPlayers, onDismiss: { Task { await reloadFeed() } }) {
+                FindPlayersSheetView(
+                    followingIds: feedBundle?.followingIds ?? [],
+                    onSelectUser: { uid in
+                        showFindPlayers = false
+                        selectedPublicUserId = uid
+                    }
+                )
             }
             .alert("Watch Live Match", isPresented: $showWatchAlert) {
                 Button("OK", role: .cancel) {}
@@ -92,18 +105,9 @@ struct HomeDashboardView: View {
 
             Spacer()
 
-            HStack(alignment: .center, spacing: 6) {
-                Text("PitchX")
-                    .font(.system(size: 20, weight: .heavy))
-                    .foregroundColor(PitchXTheme.textPrimary)
-                Text("2.0")
-                    .font(.caption2.bold())
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background(PitchXTheme.cardElevated)
-                    .foregroundColor(PitchXTheme.voltGreen)
-                    .cornerRadius(6)
-            }
+            Text("PitchX")
+                .font(.system(size: 20, weight: .heavy))
+                .foregroundColor(PitchXTheme.textPrimary)
 
             Spacer()
 
@@ -121,6 +125,179 @@ struct HomeDashboardView: View {
                 }
             }
         }
+    }
+
+    private var topToggleBar: some View {
+        HStack {
+            Spacer()
+            HStack(spacing: 4) {
+                ForEach(HomeTopTab.allCases, id: \.self) { tab in
+                    let selected = topTab == tab
+                    Button {
+                        topTab = tab
+                        if tab == .feed { Task { await reloadFeed() } }
+                    } label: {
+                        Text(tab.rawValue)
+                            .font(.caption.bold())
+                            .foregroundColor(selected ? .black : PitchXTheme.textSecondary)
+                            .padding(.horizontal, 20)
+                            .padding(.vertical, 8)
+                            .background(selected ? PitchXTheme.voltGreen : Color.clear)
+                            .cornerRadius(20)
+                    }
+                }
+            }
+            .padding(4)
+            .background(PitchXTheme.cardSurface)
+            .overlay(RoundedRectangle(cornerRadius: 24).stroke(PitchXTheme.hairlineBorder, lineWidth: 1))
+            .cornerRadius(24)
+            Spacer()
+        }
+    }
+
+    @ViewBuilder
+    private var dashboardContent: some View {
+        if let dash = dashboard {
+            heroCardSlot(dash.liveMatches.first)
+            statsBentoGrid(dash.quickStats)
+            quickStartSection
+            if !dash.activeTournaments.isEmpty {
+                activeTournamentsSection(dash.activeTournaments)
+            }
+            if !dash.recentCompletedMatches.isEmpty {
+                recentResultsSection(dash.recentCompletedMatches)
+            }
+        } else {
+            heroCardSlot(nil)
+            ProgressView().tint(PitchXTheme.voltGreen)
+                .frame(maxWidth: .infinity, minHeight: 100)
+        }
+    }
+
+    private var feedContent: some View {
+        VStack(spacing: 14) {
+            Button { showFindPlayers = true } label: {
+                HStack(spacing: 10) {
+                    Image(systemName: "magnifyingglass")
+                        .foregroundColor(PitchXTheme.voltGreen)
+                    Text("Find & Follow Players")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundColor(PitchXTheme.textPrimary)
+                    Spacer()
+                    Text("\(feedBundle?.followingIds.count ?? 0) following")
+                        .font(.caption.bold())
+                        .foregroundColor(PitchXTheme.voltGreen)
+                }
+                .padding(14)
+                .background(PitchXTheme.cardSurface)
+                .overlay(RoundedRectangle(cornerRadius: 20).stroke(PitchXTheme.hairlineBorder, lineWidth: 1))
+                .cornerRadius(20)
+            }
+
+            let items = feedBundle?.items ?? []
+            let followingEmpty = (feedBundle?.followingIds.isEmpty ?? true)
+            if items.isEmpty || followingEmpty {
+                VStack(spacing: 12) {
+                    Image(systemName: "person.2.fill")
+                        .font(.system(size: 36))
+                        .foregroundColor(PitchXTheme.voltGreen)
+                    Text("Follow teammates to see their matches, stats & scorecards here")
+                        .font(.subheadline)
+                        .multilineTextAlignment(.center)
+                        .foregroundColor(PitchXTheme.textSecondary)
+                    Button("Find Players") { showFindPlayers = true }
+                        .font(.subheadline.bold())
+                        .foregroundColor(.black)
+                        .frame(height: 46)
+                        .padding(.horizontal, 24)
+                        .background(PitchXTheme.voltGreen)
+                        .cornerRadius(16)
+                }
+                .padding(24)
+                .frame(maxWidth: .infinity)
+                .background(PitchXTheme.cardSurface)
+                .overlay(RoundedRectangle(cornerRadius: 24).stroke(PitchXTheme.hairlineBorder, lineWidth: 1))
+                .cornerRadius(24)
+            } else {
+                ForEach(items, id: \.matchId) { item in
+                    feedMatchCard(item)
+                }
+            }
+        }
+    }
+
+    private func feedMatchCard(_ item: FeedMatchItem) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text(item.format.name)
+                    .font(.caption2.bold())
+                    .foregroundColor(PitchXTheme.voltGreen)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(PitchXTheme.cardElevated)
+                    .cornerRadius(8)
+                Spacer()
+                Text("MATCH FEED")
+                    .font(.caption2.bold())
+                    .foregroundColor(PitchXTheme.textSecondary)
+            }
+            Text(item.title)
+                .font(.headline.bold())
+                .foregroundColor(PitchXTheme.textPrimary)
+            if !item.teamAScore.isEmpty || !item.teamBScore.isEmpty {
+                Text("\(item.teamAScore) • \(item.teamBScore)")
+                    .font(.caption)
+                    .foregroundColor(PitchXTheme.textSecondary)
+            }
+            Text(item.resultSummary)
+                .font(.caption.bold())
+                .foregroundColor(PitchXTheme.voltGreen)
+            if !item.participants.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(item.participants, id: \.playerId) { p in
+                            if let uid = p.linkedUserId {
+                                Button {
+                                    selectedPublicUserId = uid
+                                } label: {
+                                    participantChipLabel(p, isLinked: true)
+                                }
+                            } else {
+                                participantChipLabel(p, isLinked: false)
+                            }
+                        }
+                    }
+                }
+            }
+            Button {
+                selectedScorecardMatchId = item.matchId
+            } label: {
+                Text("View Scorecard")
+                    .font(.caption.bold())
+                    .foregroundColor(PitchXTheme.voltGreen)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 42)
+                    .background(PitchXTheme.cardElevated)
+                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(PitchXTheme.hairlineBorder, lineWidth: 1))
+                    .cornerRadius(14)
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(PitchXTheme.cardSurface)
+        .overlay(RoundedRectangle(cornerRadius: 24).stroke(PitchXTheme.hairlineBorder, lineWidth: 1))
+        .cornerRadius(24)
+    }
+
+    private func participantChipLabel(_ p: LinkedParticipant, isLinked: Bool) -> some View {
+        Text("\(p.playerName) (\(p.runsScored)r, \(p.wicketsTaken)w)")
+            .font(.caption2.weight(isLinked ? .semibold : .regular))
+            .foregroundColor(isLinked ? PitchXTheme.textPrimary : PitchXTheme.textSecondary)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(isLinked ? PitchXTheme.cardElevated : PitchXTheme.cardSurface)
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(isLinked ? PitchXTheme.voltGreen.opacity(0.5) : PitchXTheme.hairlineBorder, lineWidth: 1))
+            .cornerRadius(12)
     }
 
     private func heroCardSlot(_ live: MatchSummary?) -> some View {
@@ -210,5 +387,87 @@ struct HomeDashboardView: View {
     private func reload() async {
         dashboard = try? await bridge.loadDashboard()
         authStatus = try? await bridge.getAuthStatus()
+        if topTab == .feed { await reloadFeed() }
+    }
+
+    private func reloadFeed() async {
+        feedBundle = try? await bridge.loadSocialFeed()
+    }
+}
+
+struct FindPlayersSheetView: View {
+    @Environment(\.dismiss) private var dismiss
+    private let bridge = IosAppBridge()
+    @State var followingIds: Set<String>
+    let onSelectUser: (String) -> Void
+    @State private var query = ""
+    @State private var results: [UserProfile] = []
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                PitchXTheme.oledBlack.ignoresSafeArea()
+                VStack(spacing: 12) {
+                    TextField("Search PitchX username", text: $query)
+                        .padding(12)
+                        .background(PitchXTheme.cardElevated)
+                        .overlay(RoundedRectangle(cornerRadius: 14).stroke(PitchXTheme.hairlineBorder, lineWidth: 1))
+                        .cornerRadius(14)
+                        .onChange(of: query) { _, _ in
+                            Task { await runSearch() }
+                        }
+
+                    if results.isEmpty {
+                        Text("No matching public PitchX profiles yet.")
+                            .font(.subheadline)
+                            .foregroundColor(PitchXTheme.textSecondary)
+                            .padding(.top, 24)
+                        Spacer()
+                    } else {
+                        List(results, id: \.userId) { user in
+                            let following = followingIds.contains(user.userId)
+                            HStack {
+                                Button {
+                                    onSelectUser(user.userId)
+                                } label: {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(user.displayName).font(.subheadline.bold()).foregroundColor(PitchXTheme.textPrimary)
+                                        Text("@\(user.username)").font(.caption).foregroundColor(PitchXTheme.textSecondary)
+                                    }
+                                }
+                                Spacer()
+                                Button(following ? "Following" : "Follow") {
+                                    Task {
+                                        if let isNow = try? await bridge.toggleFollow(targetUserId: user.userId) {
+                                            if isNow.boolValue { followingIds.insert(user.userId) }
+                                            else { followingIds.remove(user.userId) }
+                                        }
+                                    }
+                                }
+                                .font(.caption.bold())
+                                .foregroundColor(following ? PitchXTheme.textPrimary : .black)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 6)
+                                .background(following ? PitchXTheme.cardSurface : PitchXTheme.voltGreen)
+                                .cornerRadius(12)
+                            }
+                            .listRowBackground(PitchXTheme.cardSurface)
+                        }
+                        .listStyle(.plain)
+                        .scrollContentBackground(.hidden)
+                    }
+                }
+                .padding(16)
+            }
+            .navigationTitle("Find & Follow Players")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } }
+            }
+            .task { await runSearch() }
+        }
+    }
+
+    private func runSearch() async {
+        results = (try? await bridge.searchUsers(query: query)) ?? []
     }
 }

@@ -1,7 +1,7 @@
-# PitchX 2.0 Architecture Documentation
+# PitchX Architecture Documentation
 
 ## 1. Overview
-PitchX 2.0 is an offline-first cricket scoring, tournament management, and community platform engineered with Kotlin Multiplatform (KMP).
+PitchX is an offline-first cricket scoring, tournament management, and community platform engineered with Kotlin Multiplatform (KMP).
 
 ## 2. Layered Architecture & Modular Boundaries
 

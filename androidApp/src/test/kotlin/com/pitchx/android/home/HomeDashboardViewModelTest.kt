@@ -2,7 +2,11 @@ package com.pitchx.android.home
 
 import com.pitchx.shared.core.result.PitchXError
 import com.pitchx.shared.core.result.PitchXResult
+import com.pitchx.shared.domain.engine.BattingCareerStats
+import com.pitchx.shared.domain.engine.BowlingCareerStats
+import com.pitchx.shared.domain.engine.PlayerCareerStats
 import com.pitchx.shared.domain.model.scoring.*
+import com.pitchx.shared.domain.model.social.*
 import com.pitchx.shared.domain.model.tournament.Tournament
 import com.pitchx.shared.domain.model.tournament.TournamentFixture
 import com.pitchx.shared.domain.model.tournament.TournamentFormat
@@ -76,9 +80,38 @@ class HomeDashboardViewModelTest {
         override suspend fun isMatchPublic(matchId: String) = false
     }
 
+    private class FakeSocialFeedRepo : SocialFeedRepository {
+        val following = MutableStateFlow(setOf<String>())
+        val feed = MutableStateFlow(
+            listOf(
+                FeedMatchItem(
+                    matchId = "m_feed",
+                    title = "Strikers vs Royals",
+                    format = MatchPreset.TENNIS,
+                    resultSummary = "Strikers won by 12 runs",
+                    teamAScore = "112/4 (10.0)",
+                    teamBScore = "100/7 (10.0)",
+                    playedAt = 2000L,
+                    participants = listOf(LinkedParticipant("p1", "Virat K", "u_virat", "Strikers", 48, 22, 1, "2.0"))
+                )
+            )
+        )
+        override fun observeFeed(): Flow<List<FeedMatchItem>> = feed.asStateFlow()
+        override fun observeFollowingIds(): Flow<Set<String>> = following.asStateFlow()
+        override suspend fun refreshFeed() = PitchXResult.Success(feed.value)
+        override suspend fun searchUsers(query: String) = PitchXResult.Success(listOf(UserProfile("u_virat", "virat", "Virat K")))
+        override suspend fun toggleFollow(targetUserId: String): PitchXResult<Boolean> {
+            val next = if (targetUserId in following.value) following.value - targetUserId else following.value + targetUserId
+            following.value = next
+            return PitchXResult.Success(targetUserId in next)
+        }
+        override suspend fun loadPublicProfile(userId: String) =
+            PitchXResult.Success(PublicPlayerProfileBundle(UserProfile(userId, "virat", "Virat K"), PlayerCareerStats(userId, "Virat K", null, BattingCareerStats(), BowlingCareerStats(), 0), emptyList(), emptyList(), true))
+    }
+
     @Test
     fun aggregatesDashboardStatsAndHandlesSync() = runTest(UnconfinedTestDispatcher()) {
-        val vm = HomeDashboardViewModel(FakeMatchRepo(), FakeTournamentRepo(), FakePlayerRepo(), FakeAuthRepo(), FakeSyncRepo(), backgroundScope)
+        val vm = HomeDashboardViewModel(FakeMatchRepo(), FakeTournamentRepo(), FakePlayerRepo(), FakeAuthRepo(), FakeSyncRepo(), FakeSocialFeedRepo(), backgroundScope)
 
         val dash = vm.uiState.value.dashboard
         assertEquals(1, dash.liveMatches.size)
@@ -86,6 +119,13 @@ class HomeDashboardViewModelTest {
         assertEquals(1, dash.activeTournaments.size)
         assertEquals(2, dash.quickStats.totalMatches)
         assertEquals(2, dash.quickStats.totalPlayers)
+
+        vm.selectTopTab(HomeTopTab.FEED)
+        assertEquals(HomeTopTab.FEED, vm.uiState.value.selectedTopTab)
+        vm.openFindPlayers()
+        assertEquals(1, vm.uiState.value.playerSearchResults.size)
+        vm.toggleFollow("u_virat")
+        assertEquals(setOf("u_virat"), vm.uiState.value.followingIds)
 
         vm.syncNow()
         assertEquals("Offline mode: saved locally", vm.uiState.value.syncMessage)
