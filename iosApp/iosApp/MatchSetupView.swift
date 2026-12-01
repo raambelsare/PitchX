@@ -6,9 +6,14 @@ struct MatchSetupView: View {
     private let bridge = IosAppBridge()
     let onMatchCreated: (String) -> Void
 
-    @State private var preset: MatchPreset = .box
+    @State private var preset: MatchPreset
     @State private var teamAName = "Team Alpha"
     @State private var teamBName = "Team Beta"
+
+    init(initialPreset: MatchPreset = .box, onMatchCreated: @escaping (String) -> Void) {
+        self.onMatchCreated = onMatchCreated
+        _preset = State(initialValue: initialPreset)
+    }
     @State private var teamAPlayers = ["A1", "A2", "A3", "A4", "A5", "A6"]
     @State private var teamBPlayers = ["B1", "B2", "B3", "B4", "B5", "B6"]
     @State private var tossWinnerIsTeamA = true

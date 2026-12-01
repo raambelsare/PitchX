@@ -9,21 +9,29 @@ build/
 *.ipr
 *.iws
 
-# Local configuration file (sdk path, api keys, secrets)
+# Local configuration & secrets
 local.properties
+.env
+.env.*
+iosApp/Config.xcconfig
 
 # Log files
 *.log
 
-# Android Studio / IntelliJ
+# Android Studio / IntelliJ / Kotlin
 .idea/caches
 .idea/libraries
 .idea/modules.xml
 .idea/workspace.xml
+.kotlin/
+**/.kotlin/
 
-# Keystore files
+# Keystores, Certificates & Provisioning Profiles
 *.jks
 *.keystore
+*.p8
+*.p12
+*.mobileprovision
 
 # Package files
 *.apk

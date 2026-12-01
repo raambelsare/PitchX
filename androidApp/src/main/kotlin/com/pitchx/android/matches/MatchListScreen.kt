@@ -1,5 +1,6 @@
 package com.pitchx.android.matches
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -19,6 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pitchx.android.ui.theme.PitchXColors
+import com.pitchx.android.ui.theme.PitchXIcons
 import com.pitchx.shared.domain.model.scoring.MatchStatus
 import com.pitchx.shared.domain.repository.AuthState
 import com.pitchx.shared.domain.repository.SyncStatus
@@ -209,13 +211,16 @@ private fun WatchPublicMatchDialog(onConfirm: (String) -> Unit, onDismiss: () ->
 @Composable
 private fun MatchListEmptyState(onCreateMatch: () -> Unit, modifier: Modifier = Modifier) {
     Column(modifier = modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Icon(PitchXIcons.CricketMatch, contentDescription = null, tint = PitchXColors.PitchXNeonGreen, modifier = Modifier.size(44.dp))
+        Spacer(modifier = Modifier.height(12.dp))
         Text("No matches yet", color = PitchXColors.PitchXTextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         Spacer(modifier = Modifier.height(8.dp))
-        Text("Tap New Match to set up teams, rules, and start scoring.", color = PitchXColors.PitchXTextSecondary)
+        Text("Tap Create Match to set up teams, rules, and start scoring.", color = PitchXColors.PitchXTextSecondary)
         Spacer(modifier = Modifier.height(16.dp))
         Button(
             onClick = onCreateMatch,
-            colors = ButtonDefaults.buttonColors(containerColor = PitchXColors.PitchXNeonGreen)
+            colors = ButtonDefaults.buttonColors(containerColor = PitchXColors.PitchXNeonGreen),
+            shape = RoundedCornerShape(14.dp)
         ) { Text("Create Match", color = Color.Black, fontWeight = FontWeight.Bold) }
     }
 }
@@ -257,7 +262,8 @@ private fun MatchSummaryCard(
     Card(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
         colors = CardDefaults.cardColors(containerColor = PitchXColors.PitchXCardBg),
-        shape = RoundedCornerShape(14.dp)
+        border = BorderStroke(1.dp, Color(0xFF262B33)),
+        shape = RoundedCornerShape(16.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {

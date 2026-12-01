@@ -177,7 +177,7 @@ class IosAppBridge : KoinComponent {
     suspend fun verifyEmailOtp(email: String, otp: String): IosAuthStatus =
         handleAuthResult(authRepository.verifyEmailOtp(email, otp))
 
-    suspend fun signInWithApple(idToken: String, nonce: String): IosAuthStatus =
+    suspend fun signInWithApple(idToken: String, nonce: String? = null): IosAuthStatus =
         handleAuthResult(authRepository.signInWithApple(idToken, nonce))
 
     suspend fun continueAsOfflineGuest(): IosAuthStatus {

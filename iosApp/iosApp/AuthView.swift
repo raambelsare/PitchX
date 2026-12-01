@@ -165,7 +165,7 @@ struct AuthView: View {
             if let cred = auth.credential as? ASAuthorizationAppleIDCredential,
                let tokenData = cred.identityToken,
                let idToken = String(data: tokenData, encoding: .utf8) {
-                Task { status = try? await bridge.signInWithApple(idToken: idToken, nonce: "") }
+                Task { status = try? await bridge.signInWithApple(idToken: idToken, nonce: nil) }
             }
         case .failure(let error):
             status = IosAuthStatus(

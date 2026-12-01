@@ -34,7 +34,7 @@ interface AuthRepository {
     suspend fun signUpWithEmail(email: String, password: String): PitchXResult<AuthUser>
     suspend fun sendEmailOtp(email: String): PitchXResult<Unit>
     suspend fun verifyEmailOtp(email: String, otp: String): PitchXResult<AuthUser>
-    suspend fun signInWithGoogle(idToken: String): PitchXResult<AuthUser>
-    suspend fun signInWithApple(idToken: String, nonce: String): PitchXResult<AuthUser>
+    suspend fun signInWithGoogle(idToken: String, nonce: String? = null): PitchXResult<AuthUser>
+    suspend fun signInWithApple(idToken: String, nonce: String? = null): PitchXResult<AuthUser>
     suspend fun signOut(): PitchXResult<Unit>
 }

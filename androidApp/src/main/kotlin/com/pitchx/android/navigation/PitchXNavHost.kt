@@ -1,12 +1,15 @@
 package com.pitchx.android.navigation
 
 import android.net.Uri
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
@@ -25,10 +28,12 @@ import com.pitchx.android.scorecard.ScorecardViewModel
 import com.pitchx.android.scoring.ScoringIntent
 import com.pitchx.android.scoring.ScoringScreen
 import com.pitchx.android.scoring.ScoringViewModel
+import com.pitchx.android.setup.MatchSetupIntent
 import com.pitchx.android.setup.MatchSetupScreen
 import com.pitchx.android.setup.MatchSetupViewModel
 import com.pitchx.android.tournament.*
 import com.pitchx.android.ui.theme.PitchXColors
+import com.pitchx.android.ui.theme.PitchXIcons
 import com.pitchx.shared.domain.model.scoring.MatchPreset
 import com.pitchx.shared.domain.model.scoring.MatchStatus
 import org.koin.androidx.compose.koinViewModel
@@ -53,8 +58,8 @@ object PitchXRoutes {
         teamB: String? = null,
         preset: MatchPreset? = null
     ): String {
-        if (tournamentId == null || fixtureId == null) return "match_setup"
-        return "match_setup?tournamentId=${Uri.encode(tournamentId)}&fixtureId=${Uri.encode(fixtureId)}" +
+        if (tournamentId == null && fixtureId == null && preset == null) return "match_setup"
+        return "match_setup?tournamentId=${Uri.encode(tournamentId ?: "")}&fixtureId=${Uri.encode(fixtureId ?: "")}" +
             "&teamA=${Uri.encode(teamA ?: "")}&teamB=${Uri.encode(teamB ?: "")}&preset=${preset?.name ?: ""}"
     }
 
@@ -83,25 +88,29 @@ fun PitchXNavHost(navController: NavHostController = rememberNavController()) {
 @Composable
 private fun PitchXBottomBar(currentRoute: String?, navController: NavHostController) {
     val items = listOf(
-        Triple(PitchXRoutes.HOME, "Home", "🏠"),
-        Triple(PitchXRoutes.MATCH_LIST, "Matches", "🏏"),
-        Triple(PitchXRoutes.TOURNAMENTS, "Cups", "🏆"),
-        Triple(PitchXRoutes.PLAYERS, "Players", "👤")
+        Triple(PitchXRoutes.HOME, "Home", PitchXIcons.Home),
+        Triple(PitchXRoutes.MATCH_LIST, "Matches", PitchXIcons.CricketMatch),
+        Triple(PitchXRoutes.TOURNAMENTS, "Cups", PitchXIcons.Trophy),
+        Triple(PitchXRoutes.PLAYERS, "Players", PitchXIcons.Players)
     )
-    NavigationBar(containerColor = PitchXColors.PitchXCardBg) {
-        items.forEach { (route, label, icon) ->
-            NavigationBarItem(
-                selected = currentRoute == route,
-                onClick = { navController.navigate(route) { popUpTo(PitchXRoutes.HOME) { saveState = true }; launchSingleTop = true; restoreState = true } },
-                icon = { Text(icon, fontSize = 18.sp) },
-                label = { Text(label, fontSize = 11.sp, fontWeight = FontWeight.SemiBold) },
-                colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = Color.Black,
-                    selectedTextColor = PitchXColors.PitchXNeonGreen,
-                    indicatorColor = PitchXColors.PitchXNeonGreen,
-                    unselectedTextColor = PitchXColors.PitchXTextSecondary
+    Column {
+        HorizontalDivider(thickness = 1.dp, color = Color(0xFF232830))
+        NavigationBar(containerColor = PitchXColors.PitchXCardBg) {
+            items.forEach { (route, label, icon) ->
+                NavigationBarItem(
+                    selected = currentRoute == route,
+                    onClick = { navController.navigate(route) { popUpTo(PitchXRoutes.HOME) { saveState = true }; launchSingleTop = true; restoreState = true } },
+                    icon = { Icon(imageVector = icon, contentDescription = label, modifier = Modifier.size(22.dp)) },
+                    label = { Text(label, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold) },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = Color.Black,
+                        selectedTextColor = PitchXColors.PitchXNeonGreen,
+                        indicatorColor = PitchXColors.PitchXNeonGreen,
+                        unselectedIconColor = PitchXColors.PitchXTextSecondary,
+                        unselectedTextColor = PitchXColors.PitchXTextSecondary
+                    )
                 )
-            )
+            }
         }
     }
 }
@@ -185,7 +194,7 @@ private fun HomeDashboardRoute(navController: NavHostController) {
     LaunchedEffect(vm) { vm.spectatorMatchId.collect { navController.navigate(PitchXRoutes.scorecardRoute(it, readOnly = true)) } }
     HomeDashboardScreen(
         uiState = uiState,
-        onStartMatch = { navController.navigate(PitchXRoutes.matchSetupRoute()) },
+        onStartMatch = { preset -> navController.navigate(PitchXRoutes.matchSetupRoute(preset = preset)) },
         onNewTournament = { navController.navigate(PitchXRoutes.CREATE_TOURNAMENT) },
         onOpenWatchDialog = vm::openWatchDialog,
         onDismissWatchDialog = vm::dismissWatchDialog,
@@ -240,10 +249,12 @@ private fun MatchSetupRoute(
 ) {
     val vm: MatchSetupViewModel = koinViewModel()
     val uiState by vm.uiState.collectAsState()
-    LaunchedEffect(fixtureId) {
-        if (tournamentId != null && fixtureId != null && teamA != null && teamB != null) {
-            val preset = presetName?.let { runCatching { MatchPreset.valueOf(it) }.getOrNull() } ?: MatchPreset.BOX
-            vm.prefillFromTournament(tournamentId, fixtureId, teamA, teamB, preset)
+    LaunchedEffect(fixtureId, presetName) {
+        val preset = presetName?.takeIf { it.isNotBlank() }?.let { runCatching { MatchPreset.valueOf(it) }.getOrNull() }
+        if (!tournamentId.isNullOrBlank() && !fixtureId.isNullOrBlank() && !teamA.isNullOrBlank() && !teamB.isNullOrBlank()) {
+            vm.prefillFromTournament(tournamentId, fixtureId, teamA, teamB, preset ?: MatchPreset.BOX)
+        } else if (preset != null) {
+            vm.onIntent(MatchSetupIntent.SelectPreset(preset))
         }
     }
     LaunchedEffect(vm) { vm.createdMatchId.collect { onMatchCreated(it) } }

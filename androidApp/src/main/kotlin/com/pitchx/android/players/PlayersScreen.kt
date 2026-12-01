@@ -1,5 +1,6 @@
 package com.pitchx.android.players
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -9,10 +10,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pitchx.android.ui.theme.PitchXColors
+import com.pitchx.android.ui.theme.PitchXIcons
 import com.pitchx.shared.domain.model.scoring.Player
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -32,26 +35,30 @@ fun PlayersScreen(
             )
         }
     ) { padding ->
-        if (players.isEmpty()) {
-            Box(modifier = Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                Text("No players saved yet.", color = PitchXColors.PitchXTextSecondary)
-            }
-        } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(padding),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                items(players, key = { it.id }) { player ->
-                    Card(
-                        modifier = Modifier.fillMaxWidth().clickable { onPlayerClick(player.id) },
-                        colors = CardDefaults.cardColors(containerColor = PitchXColors.PitchXCardBg),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Row(modifier = Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(player.name, color = PitchXColors.PitchXTextPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                            Text("Stats →", color = PitchXColors.PitchXNeonGreen, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                        }
+        PlayersListContent(players, onPlayerClick, Modifier.fillMaxSize().padding(padding))
+    }
+}
+
+@Composable
+private fun PlayersListContent(players: List<Player>, onPlayerClick: (String) -> Unit, modifier: Modifier) {
+    if (players.isEmpty()) {
+        Column(modifier = modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            Icon(PitchXIcons.Players, contentDescription = null, tint = PitchXColors.PitchXNeonGreen, modifier = Modifier.size(44.dp))
+            Spacer(Modifier.height(12.dp))
+            Text("No players saved yet.", color = PitchXColors.PitchXTextSecondary)
+        }
+    } else {
+        LazyColumn(modifier = modifier, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            items(players, key = { it.id }) { player ->
+                Card(
+                    modifier = Modifier.fillMaxWidth().clickable { onPlayerClick(player.id) },
+                    colors = CardDefaults.cardColors(containerColor = PitchXColors.PitchXCardBg),
+                    border = BorderStroke(1.dp, Color(0xFF262B33)),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Row(modifier = Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(player.name, color = PitchXColors.PitchXTextPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        Text("Stats →", color = PitchXColors.PitchXNeonGreen, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }

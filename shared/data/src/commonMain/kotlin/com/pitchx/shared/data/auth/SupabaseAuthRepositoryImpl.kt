@@ -92,11 +92,19 @@ class SupabaseAuthRepositoryImpl(
             provider = AuthProvider.EMAIL_OTP
         )
 
-    override suspend fun signInWithGoogle(idToken: String): PitchXResult<AuthUser> =
-        authFailure("Google sign-in requires native OAuth setup (stubbed)")
+    override suspend fun signInWithGoogle(idToken: String, nonce: String?): PitchXResult<AuthUser> =
+        executeAuthCall(
+            path = "/auth/v1/token?grant_type=id_token",
+            body = IdTokenAuthRequest(provider = "google", idToken = idToken, nonce = nonce),
+            provider = AuthProvider.GOOGLE
+        )
 
-    override suspend fun signInWithApple(idToken: String, nonce: String): PitchXResult<AuthUser> =
-        authFailure("Apple sign-in requires native OAuth setup (stubbed)")
+    override suspend fun signInWithApple(idToken: String, nonce: String?): PitchXResult<AuthUser> =
+        executeAuthCall(
+            path = "/auth/v1/token?grant_type=id_token",
+            body = IdTokenAuthRequest(provider = "apple", idToken = idToken, nonce = nonce),
+            provider = AuthProvider.APPLE
+        )
 
     override suspend fun signOut(): PitchXResult<Unit> {
         val stored = sessionStorage.loadSession()

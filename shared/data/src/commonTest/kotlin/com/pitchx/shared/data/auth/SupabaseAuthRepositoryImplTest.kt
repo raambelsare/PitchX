@@ -149,4 +149,42 @@ class SupabaseAuthRepositoryImplTest {
         assertIs<AuthState.SignedIn>(state)
         assertEquals("u-saved", state.user.id)
     }
+
+    @Test
+    fun signInWithGoogleAndAppleExchangesIdToken() = runTest {
+        val storage = InMemorySessionStorage()
+        val engine = MockEngine { req ->
+            assertEquals("/auth/v1/token", req.url.encodedPath)
+            assertEquals("id_token", req.url.parameters["grant_type"])
+            respond(
+                content = """{"access_token":"oauth_tok","refresh_token":"oauth_ref","user":{"id":"u-oauth","email":"oauth@pitchx.app"}}""",
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "application/json")
+            )
+        }
+        val repo = SupabaseAuthRepositoryImpl(configured, buildClient(engine), storage)
+
+        val googleRes = repo.signInWithGoogle("google-id-token", "nonce-1")
+        assertIs<PitchXResult.Success<*>>(googleRes)
+        assertEquals("u-oauth", repo.getCurrentUser()?.id)
+
+        val appleRes = repo.signInWithApple("apple-id-token", "nonce-2")
+        assertIs<PitchXResult.Success<*>>(appleRes)
+        assertEquals("oauth_tok", storage.loadSession()?.accessToken)
+    }
+
+    @Test
+    fun signInWithApple401ReturnsAuthFailure() = runTest {
+        val engine = MockEngine {
+            respond(
+                content = """{"error_description":"Invalid Apple id_token"}""",
+                status = HttpStatusCode.Unauthorized,
+                headers = headersOf(HttpHeaders.ContentType, "application/json")
+            )
+        }
+        val repo = SupabaseAuthRepositoryImpl(configured, buildClient(engine), InMemorySessionStorage())
+        val res = repo.signInWithApple("bad-token")
+        assertIs<PitchXResult.Failure>(res)
+        assertEquals("Invalid Apple id_token", assertIs<PitchXError.Auth>(res.error).message)
+    }
 }

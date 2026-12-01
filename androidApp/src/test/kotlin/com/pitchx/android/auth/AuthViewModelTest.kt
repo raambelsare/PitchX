@@ -44,10 +44,10 @@ class AuthViewModelTest {
         override suspend fun verifyEmailOtp(email: String, otp: String): PitchXResult<AuthUser> =
             signInWithEmail(email, otp)
 
-        override suspend fun signInWithGoogle(idToken: String): PitchXResult<AuthUser> =
+        override suspend fun signInWithGoogle(idToken: String, nonce: String?): PitchXResult<AuthUser> =
             PitchXResult.Failure(PitchXError.Auth("stub"))
 
-        override suspend fun signInWithApple(idToken: String, nonce: String): PitchXResult<AuthUser> =
+        override suspend fun signInWithApple(idToken: String, nonce: String?): PitchXResult<AuthUser> =
             PitchXResult.Failure(PitchXError.Auth("stub"))
 
         override suspend fun signOut(): PitchXResult<Unit> {

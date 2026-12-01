@@ -24,6 +24,13 @@ internal data class EmailOtpVerifyRequest(
 )
 
 @Serializable
+internal data class IdTokenAuthRequest(
+    val provider: String,
+    @SerialName("id_token") val idToken: String,
+    val nonce: String? = null
+)
+
+@Serializable
 internal data class SupabaseAuthResponse(
     @SerialName("access_token") val accessToken: String? = null,
     @SerialName("refresh_token") val refreshToken: String? = null,

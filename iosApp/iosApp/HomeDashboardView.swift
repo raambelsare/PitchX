@@ -4,7 +4,12 @@ import PitchXShared
 struct HomeDashboardView: View {
     private let bridge = IosAppBridge()
     @State private var dashboard: DashboardUiModel?
+    @State private var authStatus: IosAuthStatus?
     @State private var showSetup = false
+    @State private var setupPreset: MatchPreset = .box
+    @State private var showAuth = false
+    @State private var showInfoAlert = false
+    @State private var infoAlertMessage = ""
     @State private var selectedScoringMatchId: String?
     @State private var selectedScorecardMatchId: String?
 
@@ -20,7 +25,9 @@ struct HomeDashboardView: View {
                                 liveNowSection(dash.liveMatches)
                             }
                             statsStrip(dash.quickStats)
-                            if !dash.recentCompletedMatches.isEmpty {
+                            if dash.liveMatches.isEmpty && dash.recentCompletedMatches.isEmpty {
+                                quickStartPresetsSection
+                            } else {
                                 recentResultsSection(dash.recentCompletedMatches)
                             }
                         } else {
@@ -31,7 +38,25 @@ struct HomeDashboardView: View {
                 }
                 .refreshable { await reload() }
             }
-            .navigationTitle("PitchX")
+            .navigationTitle("PitchX 2.0")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    HStack(spacing: 8) {
+                        Text(authStatus?.isConfigured == true ? "Synced" : "Offline")
+                            .font(.caption2.bold())
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(PitchXTheme.keypadBg)
+                            .foregroundColor(PitchXTheme.neonGreen)
+                            .cornerRadius(8)
+                        Button(authStatus?.isSignedIn == true ? "Account" : "Sign In") {
+                            showAuth = true
+                        }
+                        .font(.caption.bold())
+                        .foregroundColor(PitchXTheme.textSecondary)
+                    }
+                }
+            }
             .navigationDestination(item: $selectedScoringMatchId) { matchId in
                 ScoringView(matchId: matchId)
             }
@@ -39,26 +64,63 @@ struct HomeDashboardView: View {
                 ScorecardView(matchId: matchId)
             }
             .sheet(isPresented: $showSetup, onDismiss: { Task { await reload() } }) {
-                MatchSetupView { createdId in
+                MatchSetupView(initialPreset: setupPreset) { createdId in
                     showSetup = false
                     selectedScoringMatchId = createdId
                 }
+            }
+            .sheet(isPresented: $showAuth, onDismiss: { Task { await reload() } }) {
+                AuthView()
+            }
+            .alert("PitchX", isPresented: $showInfoAlert) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(infoAlertMessage)
             }
             .task { await reload() }
         }
     }
 
     private var quickActionsCard: some View {
-        Button {
-            showSetup = true
-        } label: {
-            Text("Start Match")
+        VStack(spacing: 10) {
+            Button {
+                setupPreset = .box
+                showSetup = true
+            } label: {
+                HStack {
+                    Image(systemName: "play.fill")
+                    Text("Start Match")
+                }
                 .font(.headline.bold())
                 .foregroundColor(.black)
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 14)
+                .frame(height: 52)
                 .background(PitchXTheme.neonGreen)
-                .cornerRadius(12)
+                .cornerRadius(14)
+            }
+            HStack(spacing: 10) {
+                secondaryAction("New Tournament") {
+                    infoAlertMessage = "Tournaments sync from Android or cloud; create matches anytime offline."
+                    showInfoAlert = true
+                }
+                secondaryAction("Watch Live") {
+                    infoAlertMessage = "Sign in with Supabase configured to watch live public matches."
+                    showInfoAlert = true
+                }
+            }
+        }
+    }
+
+    private func secondaryAction(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+                .foregroundColor(PitchXTheme.textPrimary)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 13)
+                .background(PitchXTheme.cardBg)
+                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color(hex: 0x262B33), lineWidth: 1))
+                .cornerRadius(14)
         }
     }
 
@@ -87,7 +149,8 @@ struct HomeDashboardView: View {
                             .padding()
                             .frame(width: 220, alignment: .leading)
                             .background(PitchXTheme.cardBg)
-                            .cornerRadius(14)
+                            .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color(hex: 0x262B33), lineWidth: 1))
+                            .cornerRadius(16)
                         }
                     }
                 }
@@ -115,7 +178,44 @@ struct HomeDashboardView: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, 12)
         .background(PitchXTheme.cardBg)
-        .cornerRadius(12)
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color(hex: 0x262B33), lineWidth: 1))
+        .cornerRadius(16)
+    }
+
+    private var quickStartPresetsSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("QUICK START A MATCH")
+                .font(.caption.bold())
+                .foregroundColor(PitchXTheme.textSecondary)
+            presetCard("Leather Ball", "20 Overs • Official ICC Rules & Free Hit", .leather)
+            presetCard("Tennis Ball", "10 Overs • Turf & Gully Cricket", .tennis)
+            presetCard("Box Cricket", "6 Overs • 5 Balls/Over • Last Man Standing", .box)
+        }
+    }
+
+    private func presetCard(_ title: String, _ subtitle: String, _ preset: MatchPreset) -> some View {
+        Button {
+            setupPreset = preset
+            showSetup = true
+        } label: {
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title)
+                        .font(.subheadline.bold())
+                        .foregroundColor(PitchXTheme.textPrimary)
+                    Text(subtitle)
+                        .font(.caption)
+                        .foregroundColor(PitchXTheme.textSecondary)
+                }
+                Spacer()
+                Image(systemName: "play.fill")
+                    .foregroundColor(PitchXTheme.neonGreen)
+            }
+            .padding(16)
+            .background(PitchXTheme.cardBg)
+            .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color(hex: 0x262B33), lineWidth: 1))
+            .cornerRadius(16)
+        }
     }
 
     private func recentResultsSection(_ matches: [MatchSummary]) -> some View {
@@ -138,7 +238,8 @@ struct HomeDashboardView: View {
                     }
                     .padding()
                     .background(PitchXTheme.cardBg)
-                    .cornerRadius(12)
+                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color(hex: 0x262B33), lineWidth: 1))
+                    .cornerRadius(16)
                 }
             }
         }
@@ -146,5 +247,6 @@ struct HomeDashboardView: View {
 
     private func reload() async {
         dashboard = try? await bridge.loadDashboard()
+        authStatus = try? await bridge.getAuthStatus()
     }
 }

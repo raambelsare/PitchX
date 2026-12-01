@@ -62,8 +62,8 @@ class HomeDashboardViewModelTest {
         override suspend fun signUpWithEmail(email: String, password: String) = PitchXResult.Failure(PitchXError.Auth("no"))
         override suspend fun sendEmailOtp(email: String) = PitchXResult.Success(Unit)
         override suspend fun verifyEmailOtp(email: String, otp: String) = PitchXResult.Failure(PitchXError.Auth("no"))
-        override suspend fun signInWithGoogle(idToken: String) = PitchXResult.Failure(PitchXError.Auth("no"))
-        override suspend fun signInWithApple(idToken: String, nonce: String) = PitchXResult.Failure(PitchXError.Auth("no"))
+        override suspend fun signInWithGoogle(idToken: String, nonce: String?) = PitchXResult.Failure(PitchXError.Auth("no"))
+        override suspend fun signInWithApple(idToken: String, nonce: String?) = PitchXResult.Failure(PitchXError.Auth("no"))
         override suspend fun signOut() = PitchXResult.Success(Unit)
     }
 
