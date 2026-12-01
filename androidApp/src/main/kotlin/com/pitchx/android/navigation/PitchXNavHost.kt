@@ -1,16 +1,18 @@
 package com.pitchx.android.navigation
 
 import android.net.Uri
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -32,6 +34,8 @@ import com.pitchx.android.setup.MatchSetupIntent
 import com.pitchx.android.setup.MatchSetupScreen
 import com.pitchx.android.setup.MatchSetupViewModel
 import com.pitchx.android.tournament.*
+import com.pitchx.android.ui.components.BentoNavTab
+import com.pitchx.android.ui.components.FloatingPillNavBar
 import com.pitchx.android.ui.theme.PitchXColors
 import com.pitchx.android.ui.theme.PitchXIcons
 import com.pitchx.shared.domain.model.scoring.MatchPreset
@@ -74,43 +78,31 @@ fun PitchXNavHost(navController: NavHostController = rememberNavController()) {
     val backStack by navController.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route
     val topTabs = setOf(PitchXRoutes.HOME, PitchXRoutes.MATCH_LIST, PitchXRoutes.TOURNAMENTS, PitchXRoutes.PLAYERS)
-    Scaffold(
-        containerColor = PitchXColors.PitchXDarkBg,
-        bottomBar = { if (currentRoute in topTabs) PitchXBottomBar(currentRoute, navController) }
-    ) { padding ->
-        NavHost(navController = navController, startDestination = PitchXRoutes.HOME, modifier = Modifier.padding(padding)) {
+    val tabs = listOf(
+        BentoNavTab(PitchXRoutes.HOME, "Home", PitchXIcons.Home),
+        BentoNavTab(PitchXRoutes.MATCH_LIST, "Matches", PitchXIcons.CricketMatch),
+        BentoNavTab(PitchXRoutes.TOURNAMENTS, "Tournaments", PitchXIcons.Trophy),
+        BentoNavTab(PitchXRoutes.PLAYERS, "Players", PitchXIcons.Players)
+    )
+    Box(modifier = Modifier.fillMaxSize().background(PitchXColors.PitchXOledBlack)) {
+        NavHost(navController = navController, startDestination = PitchXRoutes.HOME) {
             addTopLevelTabRoutes(navController)
             addFocusedDetailRoutes(navController)
         }
-    }
-}
-
-@Composable
-private fun PitchXBottomBar(currentRoute: String?, navController: NavHostController) {
-    val items = listOf(
-        Triple(PitchXRoutes.HOME, "Home", PitchXIcons.Home),
-        Triple(PitchXRoutes.MATCH_LIST, "Matches", PitchXIcons.CricketMatch),
-        Triple(PitchXRoutes.TOURNAMENTS, "Tournaments", PitchXIcons.Trophy),
-        Triple(PitchXRoutes.PLAYERS, "Players", PitchXIcons.Players)
-    )
-    Column {
-        HorizontalDivider(thickness = 1.dp, color = Color(0xFF232830))
-        NavigationBar(containerColor = PitchXColors.PitchXCardBg) {
-            items.forEach { (route, label, icon) ->
-                NavigationBarItem(
-                    selected = currentRoute == route,
-                    onClick = { navController.navigate(route) { popUpTo(PitchXRoutes.HOME) { saveState = true }; launchSingleTop = true; restoreState = true } },
-                    icon = { Icon(imageVector = icon, contentDescription = label, modifier = Modifier.size(22.dp)) },
-                    label = { Text(label, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, maxLines = 1) },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = Color.Black,
-                        selectedTextColor = PitchXColors.PitchXNeonGreen,
-                        indicatorColor = PitchXColors.PitchXNeonGreen,
-                        unselectedIconColor = PitchXColors.PitchXTextSecondary,
-                        unselectedTextColor = PitchXColors.PitchXTextSecondary
-                    )
-                )
-            }
+        if (currentRoute in topTabs) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(120.dp)
+                    .background(Brush.verticalGradient(listOf(Color.Transparent, PitchXColors.PitchXOledBlack.copy(alpha = 0.92f), PitchXColors.PitchXOledBlack)))
+            )
+            FloatingPillNavBar(
+                tabs = tabs,
+                currentRoute = currentRoute,
+                onSelectRoute = { route -> navController.navigate(route) { popUpTo(PitchXRoutes.HOME) { saveState = true }; launchSingleTop = true; restoreState = true } },
+                modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
+            )
         }
     }
 }
@@ -202,6 +194,9 @@ private fun HomeDashboardRoute(navController: NavHostController) {
         onResumeMatch = { navController.navigate(PitchXRoutes.scoringRoute(it)) },
         onOpenScorecard = { navController.navigate(PitchXRoutes.scorecardRoute(it)) },
         onOpenTournament = { navController.navigate(PitchXRoutes.tournamentDetailRoute(it)) },
+        onOpenMatchesTab = { navController.navigate(PitchXRoutes.MATCH_LIST) },
+        onOpenTournamentsTab = { navController.navigate(PitchXRoutes.TOURNAMENTS) },
+        onOpenPlayersTab = { navController.navigate(PitchXRoutes.PLAYERS) },
         onOpenAuth = { navController.navigate(PitchXRoutes.AUTH) },
         onSyncNow = vm::syncNow
     )

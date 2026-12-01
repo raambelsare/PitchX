@@ -31,7 +31,7 @@ struct MatchSetupView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                PitchXTheme.darkBg.ignoresSafeArea()
+                PitchXTheme.oledBlack.ignoresSafeArea()
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
                         presetPicker
@@ -48,8 +48,8 @@ struct MatchSetupView: View {
                             .foregroundColor(.black)
                             .frame(maxWidth: .infinity)
                             .frame(height: 52)
-                            .background(PitchXTheme.neonGreen)
-                            .cornerRadius(14)
+                            .background(PitchXTheme.voltGreen)
+                            .cornerRadius(16)
                             .disabled(isSubmitting)
                     }
                     .padding(.horizontal, 16)
@@ -78,9 +78,10 @@ struct MatchSetupView: View {
             }
             .pickerStyle(.segmented)
         }
-        .padding()
-        .background(PitchXTheme.cardBg)
-        .cornerRadius(12)
+        .padding(16)
+        .background(PitchXTheme.cardSurface)
+        .overlay(RoundedRectangle(cornerRadius: 24).stroke(PitchXTheme.hairlineBorder, lineWidth: 1))
+        .cornerRadius(24)
     }
 
     private func teamCard(title: String, name: Binding<String>, players: Binding<[String]>) -> some View {
@@ -113,9 +114,10 @@ struct MatchSetupView: View {
                 }
             }
         }
-        .padding()
-        .background(PitchXTheme.cardBg)
-        .cornerRadius(12)
+        .padding(16)
+        .background(PitchXTheme.cardSurface)
+        .overlay(RoundedRectangle(cornerRadius: 24).stroke(PitchXTheme.hairlineBorder, lineWidth: 1))
+        .cornerRadius(24)
     }
 
     private var tossCard: some View {
@@ -134,9 +136,10 @@ struct MatchSetupView: View {
             }
             .pickerStyle(.segmented)
         }
-        .padding()
-        .background(PitchXTheme.cardBg)
-        .cornerRadius(12)
+        .padding(16)
+        .background(PitchXTheme.cardSurface)
+        .overlay(RoundedRectangle(cornerRadius: 24).stroke(PitchXTheme.hairlineBorder, lineWidth: 1))
+        .cornerRadius(24)
     }
 
     private func submit() {

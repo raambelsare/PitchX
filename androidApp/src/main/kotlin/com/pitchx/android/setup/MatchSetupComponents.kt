@@ -1,6 +1,8 @@
 package com.pitchx.android.setup
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -115,9 +117,11 @@ fun TeamSquadEditor(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = PitchXColors.PitchXCardBg)
+        shape = RoundedCornerShape(24.dp),
+        border = BorderStroke(1.dp, PitchXColors.PitchXHairlineBorder),
+        colors = CardDefaults.cardColors(containerColor = PitchXColors.PitchXCardSurface)
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
+        Column(modifier = Modifier.padding(16.dp)) {
             OutlinedTextField(
                 value = teamName,
                 onValueChange = {

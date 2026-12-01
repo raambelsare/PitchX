@@ -2,15 +2,15 @@ import SwiftUI
 import PitchXShared
 
 struct HomeDashboardView: View {
+    @Binding var selectedTab: PitchXTab
     private let bridge = IosAppBridge()
+
     @State private var dashboard: DashboardUiModel?
     @State private var authStatus: IosAuthStatus?
     @State private var showSetup = false
     @State private var setupPreset: MatchPreset = .box
     @State private var showCreateTournament = false
-    @State private var showAuth = false
-    @State private var showInfoAlert = false
-    @State private var infoAlertMessage = ""
+    @State private var showWatchAlert = false
     @State private var selectedScoringMatchId: String?
     @State private var selectedScorecardMatchId: String?
     @State private var selectedTournamentId: String?
@@ -18,32 +18,29 @@ struct HomeDashboardView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                PitchXTheme.darkBg.ignoresSafeArea()
+                PitchXTheme.oledBlack.ignoresSafeArea()
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 14) {
                         headerRow
-                        quickActionsCard
                         if let dash = dashboard {
-                            if !dash.liveMatches.isEmpty {
-                                liveNowSection(dash.liveMatches)
-                            }
-                            statsStrip(dash.quickStats)
+                            heroCardSlot(dash.liveMatches.first)
+                            statsBentoGrid(dash.quickStats)
+                            quickStartSection
                             if !dash.activeTournaments.isEmpty {
                                 activeTournamentsSection(dash.activeTournaments)
                             }
-                            if dash.liveMatches.isEmpty && dash.recentCompletedMatches.isEmpty {
-                                quickStartPresetsSection
-                            } else {
+                            if !dash.recentCompletedMatches.isEmpty {
                                 recentResultsSection(dash.recentCompletedMatches)
                             }
                         } else {
-                            ProgressView().tint(PitchXTheme.neonGreen)
-                                .frame(maxWidth: .infinity, minHeight: 120)
+                            heroCardSlot(nil)
+                            ProgressView().tint(PitchXTheme.voltGreen)
+                                .frame(maxWidth: .infinity, minHeight: 100)
                         }
                     }
                     .padding(.horizontal, 16)
                     .padding(.top, 12)
-                    .padding(.bottom, 24)
+                    .padding(.bottom, 108)
                 }
                 .refreshable { await reload() }
             }
@@ -69,13 +66,10 @@ struct HomeDashboardView: View {
                     selectedTournamentId = createdId
                 }
             }
-            .sheet(isPresented: $showAuth, onDismiss: { Task { await reload() } }) {
-                AuthView()
-            }
-            .alert("PitchX", isPresented: $showInfoAlert) {
+            .alert("Watch Live Match", isPresented: $showWatchAlert) {
                 Button("OK", role: .cancel) {}
             } message: {
-                Text(infoAlertMessage)
+                Text("Sign in with Supabase configured in Account to pull live public matches.")
             }
             .task { await reload() }
         }
@@ -83,200 +77,118 @@ struct HomeDashboardView: View {
 
     private var headerRow: some View {
         HStack(alignment: .center) {
-            HStack(alignment: .center, spacing: 8) {
+            HStack(spacing: 6) {
+                Image(systemName: "arrow.triangle.2.circlepath")
+                    .font(.system(size: 12, weight: .bold))
+                Text(authStatus?.isConfigured == true ? "Synced" : "Offline")
+                    .font(.caption2.bold())
+            }
+            .foregroundColor(PitchXTheme.voltGreen)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 7)
+            .background(PitchXTheme.cardSurface)
+            .overlay(Capsule().stroke(PitchXTheme.hairlineBorder, lineWidth: 1))
+            .clipShape(Capsule())
+
+            Spacer()
+
+            HStack(alignment: .center, spacing: 6) {
                 Text("PitchX")
-                    .font(.system(size: 26, weight: .heavy))
+                    .font(.system(size: 20, weight: .heavy))
                     .foregroundColor(PitchXTheme.textPrimary)
                 Text("2.0")
                     .font(.caption2.bold())
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 3)
-                    .background(PitchXTheme.keypadBg)
-                    .foregroundColor(PitchXTheme.neonGreen)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background(PitchXTheme.cardElevated)
+                    .foregroundColor(PitchXTheme.voltGreen)
                     .cornerRadius(6)
             }
+
             Spacer()
-            HStack(alignment: .center, spacing: 8) {
-                Text(authStatus?.isConfigured == true ? "Synced" : "Offline")
-                    .font(.caption2.bold())
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(PitchXTheme.keypadBg)
-                    .foregroundColor(PitchXTheme.neonGreen)
-                    .cornerRadius(8)
-                Button(authStatus?.isSignedIn == true ? "Account" : "Sign In") {
-                    showAuth = true
+
+            Button {
+                selectedTab = .account
+            } label: {
+                ZStack {
+                    Circle()
+                        .fill(PitchXTheme.cardSurface)
+                        .frame(width: 38, height: 38)
+                        .overlay(Circle().stroke(PitchXTheme.hairlineBorder, lineWidth: 1))
+                    Image(systemName: "person.fill")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundColor(authStatus?.isSignedIn == true ? PitchXTheme.voltGreen : PitchXTheme.textPrimary)
                 }
-                .font(.caption.bold())
-                .foregroundColor(PitchXTheme.textSecondary)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 5)
-                .background(PitchXTheme.cardBg)
-                .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(hex: 0x262B33), lineWidth: 1))
-                .cornerRadius(8)
             }
         }
     }
 
-    private var quickActionsCard: some View {
-        VStack(spacing: 12) {
-            Button {
+    private func heroCardSlot(_ live: MatchSummary?) -> some View {
+        if let live {
+            let score = "\(live.battingTeamName ?? "") \(live.currentRuns ?? 0)/\(live.wicketsFallen ?? 0) (\(live.oversFormatted ?? "0.0"))"
+            return BentoHeroCard(eyebrow: "LIVE • \(live.title)", heroTitle: "Resume: \(score)", iconName: "sportscourt.fill") {
+                selectedScoringMatchId = live.matchId
+            }
+        } else {
+            return BentoHeroCard(eyebrow: "PitchX Live Scorer", heroTitle: "Start Match", iconName: "sportscourt.fill") {
                 setupPreset = .box
                 showSetup = true
-            } label: {
-                HStack(alignment: .center, spacing: 8) {
-                    Image(systemName: "play.fill")
-                    Text("Start Match")
+            }
+        }
+    }
+
+    private func statsBentoGrid(_ stats: DashboardStats) -> some View {
+        VStack(spacing: 12) {
+            HStack(spacing: 12) {
+                BentoStatTile(titleLine1: "Matches", titleLine2: "Scored", value: "\(stats.totalMatches)", iconName: "sportscourt.fill", sparkline: .bars) {
+                    selectedTab = .matches
                 }
-                .font(.headline.bold())
-                .foregroundColor(.black)
-                .frame(maxWidth: .infinity)
-                .frame(height: 52)
-                .background(PitchXTheme.neonGreen)
-                .cornerRadius(14)
+                BentoStatTile(titleLine1: "Active", titleLine2: "Tournaments", value: "\(stats.tournamentCount)", iconName: "trophy.fill", sparkline: .wave) {
+                    selectedTab = .tournaments
+                }
             }
             HStack(spacing: 12) {
-                secondaryAction("New Tournament") {
-                    showCreateTournament = true
+                BentoStatTile(titleLine1: "Players", titleLine2: "Tracked", value: "\(stats.totalPlayers)", iconName: "person.2.fill", sparkline: .dots) {
+                    selectedTab = .matches
                 }
-                secondaryAction("Watch Live") {
-                    infoAlertMessage = "Sign in with Supabase configured to watch live public matches."
-                    showInfoAlert = true
+                BentoStatTile(titleLine1: "Watch", titleLine2: "Live Cloud", value: "\(stats.liveCount)", iconName: "eye.fill", sparkline: .pulse) {
+                    showWatchAlert = true
                 }
             }
         }
     }
 
-    private func secondaryAction(_ title: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title)
-                .font(.subheadline.weight(.semibold))
-                .foregroundColor(PitchXTheme.textPrimary)
-                .frame(maxWidth: .infinity)
-                .frame(height: 48)
-                .background(PitchXTheme.cardBg)
-                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color(hex: 0x262B33), lineWidth: 1))
-                .cornerRadius(14)
-        }
-    }
-
-    private func liveNowSection(_ liveMatches: [MatchSummary]) -> some View {
+    private var quickStartSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("LIVE NOW")
-                .font(.caption.bold())
-                .foregroundColor(PitchXTheme.neonGreen)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 12) {
-                    ForEach(liveMatches, id: \.matchId) { match in
-                        Button {
-                            selectedScoringMatchId = match.matchId
-                        } label: {
-                            VStack(alignment: .leading, spacing: 6) {
-                                Text(match.title)
-                                    .font(.subheadline.bold())
-                                    .foregroundColor(PitchXTheme.textPrimary)
-                                Text("\(match.battingTeamName ?? "") \(match.currentRuns ?? 0)/\(match.wicketsFallen ?? 0) (\(match.oversFormatted ?? "0.0"))")
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundColor(PitchXTheme.neonGreen)
-                                Text("Resume →")
-                                    .font(.caption.bold())
-                                    .foregroundColor(PitchXTheme.neonGreen)
-                            }
-                            .padding(16)
-                            .frame(width: 220, alignment: .leading)
-                            .background(PitchXTheme.cardBg)
-                            .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color(hex: 0x262B33), lineWidth: 1))
-                            .cornerRadius(16)
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    private func statsStrip(_ stats: DashboardStats) -> some View {
-        HStack(spacing: 12) {
-            statPill(label: "Matches", value: "\(stats.totalMatches)")
-            statPill(label: "Tournaments", value: "\(stats.tournamentCount)")
-            statPill(label: "Players", value: "\(stats.totalPlayers)")
-        }
-    }
-
-    private func statPill(label: String, value: String) -> some View {
-        VStack(spacing: 4) {
-            Text(value)
-                .font(.title3.bold())
-                .monospacedDigit()
-                .foregroundColor(PitchXTheme.neonGreen)
-            Text(label)
-                .font(.caption2)
+            Text("QUICK START")
+                .font(.caption2.bold())
                 .foregroundColor(PitchXTheme.textSecondary)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(12)
-        .background(PitchXTheme.cardBg)
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color(hex: 0x262B33), lineWidth: 1))
-        .cornerRadius(16)
-    }
-
-    private var quickStartPresetsSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("QUICK START A MATCH")
-                .font(.caption.bold())
-                .foregroundColor(PitchXTheme.textSecondary)
-            presetCard("Leather Ball", "20 Overs • Official ICC Rules & Free Hit", .leather)
-            presetCard("Tennis Ball", "10 Overs • Turf & Gully Cricket", .tennis)
-            presetCard("Box Cricket", "6 Overs • 5 Balls/Over • Last Man Standing", .box)
-        }
-    }
-
-    private func presetCard(_ title: String, _ subtitle: String, _ preset: MatchPreset) -> some View {
-        Button {
-            setupPreset = preset
-            showSetup = true
-        } label: {
-            HStack(alignment: .center, spacing: 12) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(title)
-                        .font(.subheadline.bold())
-                        .foregroundColor(PitchXTheme.textPrimary)
-                    Text(subtitle)
-                        .font(.caption)
-                        .foregroundColor(PitchXTheme.textSecondary)
-                }
-                Spacer()
-                Image(systemName: "play.fill")
-                    .foregroundColor(PitchXTheme.neonGreen)
+            BentoWideActionRow(title: "Leather Ball", subtitle: "20 Overs • Official ICC Rules & Free Hit", iconName: "sportscourt.fill") {
+                setupPreset = .leather
+                showSetup = true
             }
-            .padding(16)
-            .background(PitchXTheme.cardBg)
-            .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color(hex: 0x262B33), lineWidth: 1))
-            .cornerRadius(16)
+            BentoWideActionRow(title: "Tennis Ball", subtitle: "10 Overs • Turf & Gully Cricket", iconName: "play.fill") {
+                setupPreset = .tennis
+                showSetup = true
+            }
+            BentoWideActionRow(title: "Box Cricket", subtitle: "6 Overs • 5 Balls/Over • Last Man Standing", iconName: "play.fill") {
+                setupPreset = .box
+                showSetup = true
+            }
+            BentoWideActionRow(title: "New Tournament", subtitle: "Create Round-Robin or Knockout League", iconName: "trophy.fill", accentVolt: true) {
+                showCreateTournament = true
+            }
         }
     }
 
     private func activeTournamentsSection(_ tournaments: [Tournament]) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("ACTIVE TOURNAMENTS")
-                .font(.caption.bold())
+                .font(.caption2.bold())
                 .foregroundColor(PitchXTheme.textSecondary)
             ForEach(tournaments, id: \.id) { t in
-                Button {
+                BentoWideActionRow(title: t.name, subtitle: "\(t.format.name.replacingOccurrences(of: "_", with: " ")) • \(t.teams.count) teams", iconName: "trophy.fill") {
                     selectedTournamentId = t.id
-                } label: {
-                    HStack(alignment: .center) {
-                        Text(t.name)
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundColor(PitchXTheme.textPrimary)
-                        Spacer()
-                        Text("\(t.teams.count) teams →")
-                            .font(.caption.bold())
-                            .foregroundColor(PitchXTheme.neonGreen)
-                    }
-                    .padding(16)
-                    .background(PitchXTheme.cardBg)
-                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color(hex: 0x262B33), lineWidth: 1))
-                    .cornerRadius(16)
                 }
             }
         }
@@ -285,25 +197,11 @@ struct HomeDashboardView: View {
     private func recentResultsSection(_ matches: [MatchSummary]) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("RECENT RESULTS")
-                .font(.caption.bold())
+                .font(.caption2.bold())
                 .foregroundColor(PitchXTheme.textSecondary)
-            ForEach(matches, id: \.matchId) { match in
-                Button {
-                    selectedScorecardMatchId = match.matchId
-                } label: {
-                    HStack(alignment: .center) {
-                        Text(match.title)
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundColor(PitchXTheme.textPrimary)
-                        Spacer()
-                        Text("Scorecard →")
-                            .font(.caption.bold())
-                            .foregroundColor(PitchXTheme.neonGreen)
-                    }
-                    .padding(16)
-                    .background(PitchXTheme.cardBg)
-                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color(hex: 0x262B33), lineWidth: 1))
-                    .cornerRadius(16)
+            ForEach(matches, id: \.matchId) { m in
+                BentoWideActionRow(title: m.title, subtitle: "\(m.maxOvers) Overs • Completed", iconName: "sportscourt.fill") {
+                    selectedScorecardMatchId = m.matchId
                 }
             }
         }

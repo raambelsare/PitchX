@@ -3,31 +3,41 @@ import PitchXShared
 
 @main
 struct PitchXApp: App {
+    @State private var selectedTab: PitchXTab = .home
+
     init() {
         KoinIosHelper.shared.doInitKoin(supabaseUrl: "", supabaseAnonKey: "")
     }
 
     var body: some Scene {
         WindowGroup {
-            TabView {
-                HomeDashboardView()
-                    .tabItem {
-                        Label("Home", systemImage: "house.fill")
+            ZStack(alignment: .bottom) {
+                PitchXTheme.oledBlack.ignoresSafeArea()
+                Group {
+                    switch selectedTab {
+                    case .home:
+                        HomeDashboardView(selectedTab: $selectedTab)
+                    case .matches:
+                        MatchListView()
+                    case .tournaments:
+                        TournamentListView()
+                    case .account:
+                        AuthView()
                     }
-                MatchListView()
-                    .tabItem {
-                        Label("Matches", systemImage: "sportscourt.fill")
-                    }
-                TournamentListView()
-                    .tabItem {
-                        Label("Tournaments", systemImage: "trophy.fill")
-                    }
-                AuthView()
-                    .tabItem {
-                        Label("Account", systemImage: "person.crop.circle.fill")
-                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                LinearGradient(
+                    colors: [Color.clear, PitchXTheme.oledBlack.opacity(0.92), PitchXTheme.oledBlack],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .frame(height: 120)
+                .allowsHitTesting(false)
+                .ignoresSafeArea(edges: .bottom)
+
+                FloatingPillNavBar(selectedTab: $selectedTab)
             }
-            .tint(PitchXTheme.neonGreen)
             .preferredColorScheme(.dark)
         }
     }

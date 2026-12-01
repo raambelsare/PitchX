@@ -109,9 +109,10 @@ struct ScorecardView: View {
                     .foregroundColor(PitchXTheme.textSecondary)
             }
         }
-        .padding()
-        .background(PitchXTheme.cardBg)
-        .cornerRadius(12)
+        .padding(16)
+        .background(PitchXTheme.cardSurface)
+        .overlay(RoundedRectangle(cornerRadius: 24).stroke(PitchXTheme.hairlineBorder, lineWidth: 1))
+        .cornerRadius(24)
     }
 
     private func bowlingSection(_ inn: InningsScorecardUiModel) -> some View {
@@ -132,9 +133,10 @@ struct ScorecardView: View {
                 Divider().background(PitchXTheme.divider)
             }
         }
-        .padding()
-        .background(PitchXTheme.cardBg)
-        .cornerRadius(12)
+        .padding(16)
+        .background(PitchXTheme.cardSurface)
+        .overlay(RoundedRectangle(cornerRadius: 24).stroke(PitchXTheme.hairlineBorder, lineWidth: 1))
+        .cornerRadius(24)
     }
 
     private func fowAndPartnerships(_ ia: InningsAnalyticsUiModel) -> some View {
@@ -164,8 +166,9 @@ struct ScorecardView: View {
                 }
             }
         }
-        .padding()
-        .background(PitchXTheme.cardBg)
-        .cornerRadius(12)
+        .padding(16)
+        .background(PitchXTheme.cardSurface)
+        .overlay(RoundedRectangle(cornerRadius: 24).stroke(PitchXTheme.hairlineBorder, lineWidth: 1))
+        .cornerRadius(24)
     }
 }

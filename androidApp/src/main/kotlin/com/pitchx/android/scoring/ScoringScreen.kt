@@ -1,5 +1,6 @@
 package com.pitchx.android.scoring
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -15,11 +16,11 @@ import androidx.compose.ui.unit.sp
 import com.pitchx.android.ui.theme.PitchXColors
 import com.pitchx.shared.domain.model.scoring.WicketType
 
-val PitchXDarkBg = PitchXColors.PitchXDarkBg
-val PitchXCardBg = PitchXColors.PitchXCardBg
-val PitchXNeonGreen = PitchXColors.PitchXNeonGreen
+val PitchXDarkBg = PitchXColors.PitchXOledBlack
+val PitchXCardBg = PitchXColors.PitchXCardSurface
+val PitchXNeonGreen = PitchXColors.PitchXVoltGreen
 val PitchXAccentRed = PitchXColors.PitchXAccentRed
-val PitchXKeypadBg = PitchXColors.PitchXKeypadBg
+val PitchXKeypadBg = PitchXColors.PitchXCardElevated
 
 @Composable
 fun ScoringScreen(
@@ -28,56 +29,37 @@ fun ScoringScreen(
     modifier: Modifier = Modifier,
     onOpenScorecard: () -> Unit = {}
 ) {
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(PitchXDarkBg)
-    ) {
+    Box(modifier = modifier.fillMaxSize().background(PitchXDarkBg).systemBarsPadding()) {
         if (uiState.isLoading) {
-            CircularProgressIndicator(
-                modifier = Modifier.align(Alignment.Center),
-                color = PitchXNeonGreen
-            )
+            CircularProgressIndicator(modifier = Modifier.align(Alignment.Center), color = PitchXNeonGreen)
         } else {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.SpaceBetween
-            ) {
-                ScoreboardHeader(uiState, onIntent, onOpenScorecard)
-                BattersAndBowlerSection(uiState)
-                CurrentOverStrip(uiState)
-                ScoringKeypad(
-                    isEnabled = uiState.isKeypadEnabled,
-                    canUndo = uiState.canUndo,
-                    onIntent = onIntent
-                )
-            }
+            ScoringMainColumn(uiState, onIntent, onOpenScorecard)
         }
-
-        ScoringDialogHost(
-            dialogState = uiState.pendingDialog,
-            onIntent = onIntent
-        )
-
-        if (uiState.errorMessage != null) {
-            Snackbar(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(16.dp),
-                action = {
-                    TextButton(onClick = { onIntent(ScoringIntent.DismissError) }) {
-                        Text("DISMISS", color = PitchXNeonGreen, fontWeight = FontWeight.Bold)
-                    }
-                },
-                containerColor = Color(0xFF2C1E20),
-                contentColor = PitchXAccentRed
-            ) {
-                Text(uiState.errorMessage, fontWeight = FontWeight.SemiBold)
-            }
+        ScoringDialogHost(dialogState = uiState.pendingDialog, onIntent = onIntent)
+        uiState.errorMessage?.let { msg ->
+            ScoringErrorSnackbar(msg, onDismiss = { onIntent(ScoringIntent.DismissError) }, modifier = Modifier.align(Alignment.BottomCenter))
         }
     }
+}
+
+@Composable
+private fun ScoringMainColumn(uiState: ScoringUiState, onIntent: (ScoringIntent) -> Unit, onOpenScorecard: () -> Unit) {
+    Column(modifier = Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.SpaceBetween) {
+        ScoreboardHeader(uiState, onIntent, onOpenScorecard)
+        BattersAndBowlerSection(uiState)
+        CurrentOverStrip(uiState)
+        ScoringKeypad(isEnabled = uiState.isKeypadEnabled, canUndo = uiState.canUndo, onIntent = onIntent)
+    }
+}
+
+@Composable
+private fun ScoringErrorSnackbar(message: String, onDismiss: () -> Unit, modifier: Modifier) {
+    Snackbar(
+        modifier = modifier.padding(16.dp),
+        action = { TextButton(onClick = onDismiss) { Text("DISMISS", color = PitchXNeonGreen, fontWeight = FontWeight.Bold) } },
+        containerColor = Color(0xFF2C1E20),
+        contentColor = PitchXAccentRed
+    ) { Text(message, fontWeight = FontWeight.SemiBold) }
 }
 
 @Composable
@@ -85,52 +67,33 @@ fun CurrentOverStrip(uiState: ScoringUiState) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = PitchXCardBg),
-        shape = RoundedCornerShape(12.dp)
+        border = BorderStroke(1.dp, PitchXColors.PitchXHairlineBorder),
+        shape = RoundedCornerShape(20.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "THIS OVER:",
-                color = Color.LightGray,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(end = 8.dp)
-            )
-
+        Row(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("THIS OVER:", color = PitchXColors.PitchXTextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(end = 8.dp))
             if (uiState.currentOverBalls.isEmpty()) {
-                Text("Yet to begin", color = Color.Gray, fontSize = 12.sp)
+                Text("Yet to begin", color = PitchXColors.PitchXTextSecondary, fontSize = 12.sp)
             } else {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    uiState.currentOverBalls.forEach { ball ->
-                        val bg = when {
-                            ball.isWicket -> PitchXAccentRed
-                            ball.isBoundary -> PitchXNeonGreen
-                            ball.isExtra -> Color(0xFFFFA000)
-                            else -> Color(0xFF2C3240)
-                        }
-                        val txtColor = when {
-                            ball.isBoundary -> Color.Black
-                            else -> Color.White
-                        }
-                        Box(
-                            modifier = Modifier
-                                .size(28.dp)
-                                .background(bg, CircleShape),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = ball.displayLabel,
-                                color = txtColor,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
-                }
+                OverBallsRow(uiState.currentOverBalls)
+            }
+        }
+    }
+}
+
+@Composable
+private fun OverBallsRow(balls: List<BallSummaryUiModel>) {
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        balls.forEach { ball ->
+            val bg = when {
+                ball.isWicket -> PitchXAccentRed
+                ball.isBoundary -> PitchXNeonGreen
+                ball.isExtra -> PitchXColors.PitchXWarningAmber
+                else -> PitchXColors.PitchXCardElevated
+            }
+            val txtColor = if (ball.isBoundary) Color.Black else Color.White
+            Box(modifier = Modifier.size(28.dp).background(bg, CircleShape), contentAlignment = Alignment.Center) {
+                Text(ball.displayLabel, color = txtColor, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -188,13 +151,14 @@ fun KeypadButton(
         enabled = isEnabled,
         colors = ButtonDefaults.buttonColors(
             containerColor = PitchXKeypadBg,
-            disabledContainerColor = Color(0xFF181B22)
+            disabledContainerColor = Color(0xFF0A0B0F)
         ),
-        shape = RoundedCornerShape(12.dp)
+        border = BorderStroke(1.dp, PitchXColors.PitchXHairlineBorder),
+        shape = RoundedCornerShape(16.dp)
     ) {
         Text(
             text = text,
-            color = if (isEnabled) textColor else Color.DarkGray,
+            color = if (isEnabled) textColor else PitchXColors.PitchXTextSecondary,
             fontSize = 15.sp,
             fontWeight = FontWeight.Bold
         )

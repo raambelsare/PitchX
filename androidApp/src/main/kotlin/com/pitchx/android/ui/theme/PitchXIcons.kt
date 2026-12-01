@@ -99,4 +99,49 @@ object PitchXIcons {
             }
         }.build()
     }
+
+    val ArrowUpRight: ImageVector by lazy {
+        ImageVector.Builder("ArrowUpRight", 24.dp, 24.dp, 24f, 24f).apply {
+            path(stroke = strokeFill, strokeLineWidth = 2.4f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
+                moveTo(7f, 17f); lineTo(17f, 7f)
+                moveTo(9f, 7f); horizontalLineTo(17f); verticalLineTo(15f)
+            }
+        }.build()
+    }
+
+    val ChevronRight: ImageVector by lazy {
+        ImageVector.Builder("ChevronRight", 24.dp, 24.dp, 24f, 24f).apply {
+            path(stroke = strokeFill, strokeLineWidth = 2.2f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
+                moveTo(9f, 6f); lineTo(15f, 12f); lineTo(9f, 18f)
+            }
+        }.build()
+    }
+
+    val Account: ImageVector by lazy {
+        ImageVector.Builder("Account", 24.dp, 24.dp, 24f, 24f).apply {
+            path(fill = strokeFill) {
+                moveTo(12f, 12f); curveTo(14.21f, 12f, 16f, 10.21f, 16f, 8f)
+                curveTo(16f, 5.79f, 14.21f, 4f, 12f, 4f); curveTo(9.79f, 4f, 8f, 5.79f, 8f, 8f)
+                curveTo(8f, 10.21f, 9.79f, 12f, 12f, 12f); close()
+                moveTo(12f, 14f); curveTo(9.33f, 14f, 4f, 15.34f, 4f, 18f)
+                verticalLineTo(20f); horizontalLineTo(20f); verticalLineTo(18f)
+                curveTo(20f, 15.34f, 14.67f, 14f, 12f, 14f); close()
+            }
+        }.build()
+    }
+
+    val Eye: ImageVector by lazy {
+        ImageVector.Builder("Eye", 24.dp, 24.dp, 24f, 24f).apply {
+            path(stroke = strokeFill, strokeLineWidth = 2f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
+                moveTo(2f, 12f); curveTo(5f, 7f, 8.5f, 5.5f, 12f, 5.5f)
+                curveTo(15.5f, 5.5f, 19f, 7f, 22f, 12f)
+                curveTo(19f, 17f, 15.5f, 18.5f, 12f, 18.5f)
+                curveTo(8.5f, 18.5f, 5f, 17f, 2f, 12f); close()
+            }
+            path(fill = strokeFill) {
+                moveTo(12f, 12f); moveTo(14.5f, 12f); arcTo(2.5f, 2.5f, 0f, true, true, 9.5f, 12f)
+                arcTo(2.5f, 2.5f, 0f, true, true, 14.5f, 12f); close()
+            }
+        }.build()
+    }
 }

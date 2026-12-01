@@ -30,7 +30,7 @@ fun MatchSetupScreen(
                         Text("←", color = PitchXColors.PitchXTextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = PitchXColors.PitchXCardBg)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = PitchXColors.PitchXOledBlack)
             )
         }
     ) { padding ->
@@ -67,9 +67,9 @@ private fun MatchSetupFormBody(
         Button(
             onClick = { onIntent(MatchSetupIntent.SubmitMatch) },
             enabled = !uiState.isSubmitting,
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(16.dp),
             modifier = Modifier.fillMaxWidth().height(52.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = PitchXColors.PitchXNeonGreen)
+            colors = ButtonDefaults.buttonColors(containerColor = PitchXColors.PitchXVoltGreen)
         ) {
             Text("Start Match", color = Color.Black, fontWeight = FontWeight.ExtraBold)
         }

@@ -6,25 +6,35 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
 object PitchXColors {
-    val PitchXDarkBg = Color(0xFF0F1115)
-    val PitchXCardBg = Color(0xFF1A1D24)
-    val PitchXNeonGreen = Color(0xFF00E676)
-    val PitchXAccentRed = Color(0xFFFF5252)
-    val PitchXKeypadBg = Color(0xFF242933)
+    val PitchXOledBlack = Color(0xFF000000)
+    val PitchXCardSurface = Color(0xFF0B0C0F)
+    val PitchXCardElevated = Color(0xFF13151B)
+    val PitchXHairlineBorder = Color(0xFF1E212A)
+    val PitchXVoltGreen = Color(0xFF00E676)
+    val PitchXMeshEmerald = Color(0xFF063B27)
+    val PitchXMeshTeal = Color(0xFF072A36)
+    val PitchXMeshEnd = Color(0xFF090B0E)
     val PitchXTextPrimary = Color(0xFFFFFFFF)
-    val PitchXTextSecondary = Color(0xFFB0B8C4)
-    val PitchXDivider = Color(0xFF2C3240)
+    val PitchXTextSecondary = Color(0xFF8A909E)
+    val PitchXAccentRed = Color(0xFFFF453A)
     val PitchXWarningAmber = Color(0xFFFFA000)
+
+    // Compatibility aliases mapped to Deep OLED Bento tokens
+    val PitchXDarkBg = PitchXOledBlack
+    val PitchXCardBg = PitchXCardSurface
+    val PitchXNeonGreen = PitchXVoltGreen
+    val PitchXKeypadBg = PitchXCardElevated
+    val PitchXDivider = PitchXHairlineBorder
 }
 
 private val PitchXDarkColorScheme = darkColorScheme(
-    primary = PitchXColors.PitchXNeonGreen,
+    primary = PitchXColors.PitchXVoltGreen,
     onPrimary = Color.Black,
-    secondary = PitchXColors.PitchXKeypadBg,
+    secondary = PitchXColors.PitchXCardElevated,
     onSecondary = PitchXColors.PitchXTextPrimary,
-    background = PitchXColors.PitchXDarkBg,
+    background = PitchXColors.PitchXOledBlack,
     onBackground = PitchXColors.PitchXTextPrimary,
-    surface = PitchXColors.PitchXCardBg,
+    surface = PitchXColors.PitchXCardSurface,
     onSurface = PitchXColors.PitchXTextPrimary,
     error = PitchXColors.PitchXAccentRed,
     onError = Color.White

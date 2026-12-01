@@ -39,9 +39,13 @@ fun TournamentListScreen(
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = onCreateClick, containerColor = PitchXColors.PitchXNeonGreen, contentColor = Color.Black) {
-                Text("+", fontSize = 24.sp, fontWeight = FontWeight.Bold)
-            }
+            FloatingActionButton(
+                onClick = onCreateClick,
+                containerColor = PitchXColors.PitchXVoltGreen,
+                contentColor = Color.Black,
+                shape = androidx.compose.foundation.shape.CircleShape,
+                modifier = Modifier.padding(bottom = 80.dp)
+            ) { Text("+", fontSize = 24.sp, fontWeight = FontWeight.Bold) }
         }
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
@@ -72,13 +76,13 @@ private fun EmptyTournaments(onCreateClick: () -> Unit, modifier: Modifier) {
 
 @Composable
 private fun TournamentListBody(list: List<Tournament>, onClick: (String) -> Unit, onDelete: (Tournament) -> Unit) {
-    LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 88.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 108.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         items(list, key = { it.id }) { t ->
             Card(
                 modifier = Modifier.fillMaxWidth().clickable { onClick(t.id) },
-                colors = CardDefaults.cardColors(containerColor = PitchXColors.PitchXCardBg),
-                border = BorderStroke(1.dp, Color(0xFF262B33)),
-                shape = RoundedCornerShape(16.dp)
+                colors = CardDefaults.cardColors(containerColor = PitchXColors.PitchXCardSurface),
+                border = BorderStroke(1.dp, PitchXColors.PitchXHairlineBorder),
+                shape = RoundedCornerShape(24.dp)
             ) {
                 Row(modifier = Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f)) {

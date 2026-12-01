@@ -1,5 +1,6 @@
 package com.pitchx.android.tournament
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -32,12 +33,12 @@ fun TournamentDetailScreen(
 ) {
     val title = (uiState as? TournamentDetailUiState.Content)?.tournament?.name ?: "Tournament"
     Scaffold(
-        containerColor = PitchXColors.PitchXDarkBg,
+        containerColor = PitchXColors.PitchXOledBlack,
         topBar = {
             TopAppBar(
                 title = { Text(title, color = PitchXColors.PitchXTextPrimary, fontWeight = FontWeight.Bold) },
                 navigationIcon = { TextButton(onClick = onBack) { Text("←", color = PitchXColors.PitchXTextPrimary, fontSize = 20.sp) } },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = PitchXColors.PitchXCardBg)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = PitchXColors.PitchXOledBlack)
             )
         }
     ) { padding ->
@@ -60,7 +61,7 @@ private fun DetailContent(
 ) {
     val tabs = listOf("Fixtures", "Points Table", "Leaderboards")
     Column(modifier = Modifier.fillMaxSize()) {
-        PrimaryTabRow(selectedTabIndex = state.selectedTab, containerColor = PitchXColors.PitchXCardBg, contentColor = PitchXColors.PitchXNeonGreen) {
+        PrimaryTabRow(selectedTabIndex = state.selectedTab, containerColor = PitchXColors.PitchXOledBlack, contentColor = PitchXColors.PitchXVoltGreen) {
             tabs.forEachIndexed { idx, label -> Tab(selected = state.selectedTab == idx, onClick = { onSelectTab(idx) }, text = { Text(label, fontSize = 13.sp) }) }
         }
         when (state.selectedTab) {
@@ -92,12 +93,13 @@ private fun FixturesTab(
                 modifier = Modifier.fillMaxWidth().clickable {
                     if (matchId != null && status != null) onOpenMatch(matchId, status) else onStartFixture(fix, preset)
                 },
-                colors = CardDefaults.cardColors(containerColor = PitchXColors.PitchXCardBg),
-                shape = RoundedCornerShape(12.dp)
+                colors = CardDefaults.cardColors(containerColor = PitchXColors.PitchXCardSurface),
+                border = BorderStroke(1.dp, PitchXColors.PitchXHairlineBorder),
+                shape = RoundedCornerShape(24.dp)
             ) {
-                Row(modifier = Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Row(modifier = Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Text("${fix.teamAName} vs ${fix.teamBName}", color = PitchXColors.PitchXTextPrimary, fontWeight = FontWeight.Bold)
-                    Text(action, color = PitchXColors.PitchXNeonGreen, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text(action, color = PitchXColors.PitchXVoltGreen, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -107,8 +109,12 @@ private fun FixturesTab(
 @Composable
 private fun PointsTableTab(rows: List<PointsTableRow>) {
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-        Card(colors = CardDefaults.cardColors(containerColor = PitchXColors.PitchXCardBg), shape = RoundedCornerShape(12.dp)) {
-            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Card(
+            colors = CardDefaults.cardColors(containerColor = PitchXColors.PitchXCardSurface),
+            border = BorderStroke(1.dp, PitchXColors.PitchXHairlineBorder),
+            shape = RoundedCornerShape(24.dp)
+        ) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 PointsHeader()
                 rows.forEach { PointsRowItem(it) }
             }
@@ -152,8 +158,13 @@ private fun LeaderboardsTab(boards: TournamentLeaderboards) {
 
 @Composable
 private fun LeaderboardCard(title: String, entries: List<LeaderboardEntry>) {
-    Card(colors = CardDefaults.cardColors(containerColor = PitchXColors.PitchXCardBg), shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = PitchXColors.PitchXCardSurface),
+        border = BorderStroke(1.dp, PitchXColors.PitchXHairlineBorder),
+        shape = RoundedCornerShape(24.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, color = PitchXColors.PitchXNeonGreen, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             if (entries.isEmpty()) {
                 Text("No stats yet", color = PitchXColors.PitchXTextSecondary, fontSize = 12.sp)

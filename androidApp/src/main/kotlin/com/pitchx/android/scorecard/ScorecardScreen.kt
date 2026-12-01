@@ -84,7 +84,7 @@ private fun ScorecardTopBar(
                 }
             }
         },
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = PitchXColors.PitchXCardBg)
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = PitchXColors.PitchXOledBlack)
     )
 }
 
@@ -116,8 +116,8 @@ private fun ScorecardBody(
     Column(modifier = Modifier.fillMaxSize()) {
         SpectatorOrPublicBar(state.isReadOnly, state.isPublic, onTogglePublic)
         scorecard.resultDescription?.let { res ->
-            Surface(color = PitchXColors.PitchXCardBg, modifier = Modifier.fillMaxWidth()) {
-                Text(res, color = PitchXColors.PitchXNeonGreen, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp))
+            Surface(color = PitchXColors.PitchXCardSurface, modifier = Modifier.fillMaxWidth()) {
+                Text(res, color = PitchXColors.PitchXVoltGreen, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp))
             }
         }
         state.analytics.mvp?.let { mvp -> MvpBannerCard(mvp, state.analytics.topContributors) }
@@ -169,8 +169,8 @@ private fun ChartsTabBody(inningsAnalytics: List<com.pitchx.shared.domain.engine
 private fun InningsTabBar(titles: List<String>, selectedIndex: Int, onSelectTab: (Int) -> Unit) {
     PrimaryTabRow(
         selectedTabIndex = selectedIndex,
-        containerColor = PitchXColors.PitchXCardBg,
-        contentColor = PitchXColors.PitchXNeonGreen
+        containerColor = PitchXColors.PitchXOledBlack,
+        contentColor = PitchXColors.PitchXVoltGreen
     ) {
         titles.forEachIndexed { idx, label ->
             Tab(selected = selectedIndex == idx, onClick = { onSelectTab(idx) }, text = { Text(label, fontWeight = FontWeight.SemiBold) })
@@ -180,7 +180,7 @@ private fun InningsTabBar(titles: List<String>, selectedIndex: Int, onSelectTab:
 
 @Composable
 private fun SpectatorOrPublicBar(isReadOnly: Boolean, isPublic: Boolean, onTogglePublic: () -> Unit) {
-    Surface(color = PitchXColors.PitchXCardBg, modifier = Modifier.fillMaxWidth()) {
+    Surface(color = PitchXColors.PitchXOledBlack, modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.SpaceBetween,

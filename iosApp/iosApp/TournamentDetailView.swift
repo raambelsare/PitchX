@@ -13,7 +13,7 @@ struct TournamentDetailView: View {
 
     var body: some View {
         ZStack {
-            PitchXTheme.darkBg.ignoresSafeArea()
+            PitchXTheme.oledBlack.ignoresSafeArea()
             if let bundle {
                 VStack(spacing: 12) {
                     Picker("Section", selection: $selectedTab) {
@@ -97,10 +97,10 @@ struct TournamentDetailView: View {
                         .font(.caption.bold())
                         .foregroundColor(PitchXTheme.neonGreen)
                 }
-                .padding()
-                .background(PitchXTheme.cardBg)
-                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color(hex: 0x262B33), lineWidth: 1))
-                .cornerRadius(14)
+                .padding(16)
+                .background(PitchXTheme.cardSurface)
+                .overlay(RoundedRectangle(cornerRadius: 24).stroke(PitchXTheme.hairlineBorder, lineWidth: 1))
+                .cornerRadius(24)
             }
         }
     }
@@ -143,9 +143,10 @@ struct TournamentDetailView: View {
                 Divider().background(PitchXTheme.divider)
             }
         }
-        .padding()
-        .background(PitchXTheme.cardBg)
-        .cornerRadius(14)
+        .padding(16)
+        .background(PitchXTheme.cardSurface)
+        .overlay(RoundedRectangle(cornerRadius: 24).stroke(PitchXTheme.hairlineBorder, lineWidth: 1))
+        .cornerRadius(24)
     }
 
     private func leaderboardsSection(_ boards: TournamentLeaderboards) -> some View {
@@ -180,10 +181,11 @@ struct TournamentDetailView: View {
                 }
             }
         }
-        .padding()
+        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(PitchXTheme.cardBg)
-        .cornerRadius(14)
+        .background(PitchXTheme.cardSurface)
+        .overlay(RoundedRectangle(cornerRadius: 24).stroke(PitchXTheme.hairlineBorder, lineWidth: 1))
+        .cornerRadius(24)
     }
 
     private func reload() async {

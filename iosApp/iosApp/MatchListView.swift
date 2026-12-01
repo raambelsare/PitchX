@@ -20,7 +20,7 @@ struct MatchListView: View {
                     List {
                         ForEach(matches, id: \.matchId) { item in
                             matchCard(item)
-                                .listRowBackground(PitchXTheme.darkBg)
+                                .listRowBackground(PitchXTheme.oledBlack)
                                 .listRowSeparator(.hidden)
                                 .swipeActions(edge: .trailing) {
                                     Button("Delete", role: .destructive) { deleteTarget = item }
@@ -29,6 +29,7 @@ struct MatchListView: View {
                     }
                     .listStyle(.plain)
                     .scrollContentBackground(.hidden)
+                    .safeAreaInset(edge: .bottom) { Color.clear.frame(height: 88) }
                     .refreshable { await reload() }
                 }
             }
@@ -133,10 +134,11 @@ struct MatchListView: View {
                         .foregroundColor(PitchXTheme.neonGreen)
                 }
             }
-            .padding()
+            .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(PitchXTheme.cardBg)
-            .cornerRadius(14)
+            .background(PitchXTheme.cardSurface)
+            .overlay(RoundedRectangle(cornerRadius: 24).stroke(PitchXTheme.hairlineBorder, lineWidth: 1))
+            .cornerRadius(24)
         }
     }
 

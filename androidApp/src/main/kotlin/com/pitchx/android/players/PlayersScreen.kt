@@ -48,13 +48,13 @@ private fun PlayersListContent(players: List<Player>, onPlayerClick: (String) ->
             Text("No players saved yet.", color = PitchXColors.PitchXTextSecondary)
         }
     } else {
-        LazyColumn(modifier = modifier, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 88.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        LazyColumn(modifier = modifier, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 108.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             items(players, key = { it.id }) { player ->
                 Card(
                     modifier = Modifier.fillMaxWidth().clickable { onPlayerClick(player.id) },
-                    colors = CardDefaults.cardColors(containerColor = PitchXColors.PitchXCardBg),
-                    border = BorderStroke(1.dp, Color(0xFF262B33)),
-                    shape = RoundedCornerShape(16.dp)
+                    colors = CardDefaults.cardColors(containerColor = PitchXColors.PitchXCardSurface),
+                    border = BorderStroke(1.dp, PitchXColors.PitchXHairlineBorder),
+                    shape = RoundedCornerShape(24.dp)
                 ) {
                     Row(modifier = Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(player.name, color = PitchXColors.PitchXTextPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp)

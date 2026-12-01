@@ -52,8 +52,10 @@ fun MatchListScreen(
         floatingActionButton = {
             FloatingActionButton(
                 onClick = onCreateMatch,
-                containerColor = PitchXColors.PitchXNeonGreen,
-                contentColor = Color.Black
+                containerColor = PitchXColors.PitchXVoltGreen,
+                contentColor = Color.Black,
+                shape = androidx.compose.foundation.shape.CircleShape,
+                modifier = Modifier.padding(bottom = 80.dp)
             ) { Text("+", fontSize = 24.sp, fontWeight = FontWeight.Bold) }
         }
     ) { padding ->
@@ -249,7 +251,7 @@ private fun MatchListContent(
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 88.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 108.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         items(matches, key = { it.matchId }) { item ->
@@ -266,9 +268,9 @@ private fun MatchSummaryCard(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(containerColor = PitchXColors.PitchXCardBg),
-        border = BorderStroke(1.dp, Color(0xFF262B33)),
-        shape = RoundedCornerShape(16.dp)
+        colors = CardDefaults.cardColors(containerColor = PitchXColors.PitchXCardSurface),
+        border = BorderStroke(1.dp, PitchXColors.PitchXHairlineBorder),
+        shape = RoundedCornerShape(24.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {

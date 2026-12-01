@@ -1,5 +1,6 @@
 package com.pitchx.android.players
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -13,7 +14,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pitchx.android.ui.components.BentoSparklineStyle
+import com.pitchx.android.ui.components.BentoStatTile
 import com.pitchx.android.ui.theme.PitchXColors
+import com.pitchx.android.ui.theme.PitchXIcons
 import com.pitchx.shared.domain.engine.BattingCareerStats
 import com.pitchx.shared.domain.engine.BowlingCareerStats
 import com.pitchx.shared.domain.engine.PlayerCareerStats
@@ -50,13 +54,28 @@ fun PlayerProfileScreen(
 @Composable
 private fun ProfileContent(stats: PlayerCareerStats, onSelectPreset: (MatchPreset?) -> Unit) {
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         PresetFilterChips(stats.filterPreset, onSelectPreset)
+        CareerBentoGrid(stats)
         BattingCareerCard(stats.batting)
         BowlingCareerCard(stats.bowling)
         FieldingCareerCard(stats.catchesAndRunOuts)
+    }
+}
+
+@Composable
+private fun CareerBentoGrid(stats: PlayerCareerStats) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            BentoStatTile("Career", "Matches", "${stats.batting.matches}", PitchXIcons.CricketMatch, BentoSparklineStyle.BARS, Modifier.weight(1f))
+            BentoStatTile("Career", "Runs", "${stats.batting.runs}", PitchXIcons.Play, BentoSparklineStyle.WAVE, Modifier.weight(1f))
+        }
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            BentoStatTile("Strike", "Rate", formatTwo(stats.batting.strikeRate), PitchXIcons.Trophy, BentoSparklineStyle.DOTS, Modifier.weight(1f))
+            BentoStatTile("Career", "Wickets", "${stats.bowling.wickets}", PitchXIcons.Players, BentoSparklineStyle.PULSE, Modifier.weight(1f))
+        }
     }
 }
 
@@ -112,7 +131,12 @@ private fun FieldingCareerCard(catchesAndRunOuts: Int) {
 
 @Composable
 private fun StatSectionCard(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Card(colors = CardDefaults.cardColors(containerColor = PitchXColors.PitchXCardBg), shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = PitchXColors.PitchXCardSurface),
+        border = BorderStroke(1.dp, PitchXColors.PitchXHairlineBorder),
+        shape = RoundedCornerShape(24.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(title, color = PitchXColors.PitchXNeonGreen, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             content()

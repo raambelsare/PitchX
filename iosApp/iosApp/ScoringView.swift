@@ -86,10 +86,17 @@ struct ScoringView: View {
                     .foregroundColor(PitchXTheme.warningAmber)
             }
         }
-        .padding()
+        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(PitchXTheme.cardBg)
-        .cornerRadius(14)
+        .background(
+            LinearGradient(
+                colors: [PitchXTheme.meshEmerald, PitchXTheme.cardSurface],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        )
+        .overlay(RoundedRectangle(cornerRadius: 24).stroke(PitchXTheme.hairlineBorder, lineWidth: 1))
+        .cornerRadius(24)
     }
 
     private func battersAndBowlerCard(match: MatchState, inn: InningsState) -> some View {
@@ -152,9 +159,9 @@ struct ScoringView: View {
                 Button("OUT") { showWicketSheet = true }
                     .font(.headline.bold())
                     .foregroundColor(.white)
-                    .frame(maxWidth: .infinity, minHeight: 52)
+                    .frame(maxWidth: .infinity, minHeight: 54)
                     .background(PitchXTheme.accentRed)
-                    .cornerRadius(10)
+                    .cornerRadius(16)
                 Button("UNDO") {
                     Task {
                         bundle = try? await bridge.undoLastEvent(matchId: matchId, inningsNumber: inn.inningsNumber)
@@ -162,9 +169,10 @@ struct ScoringView: View {
                 }
                 .font(.headline.bold())
                 .foregroundColor(PitchXTheme.warningAmber)
-                .frame(maxWidth: .infinity, minHeight: 52)
-                .background(PitchXTheme.keypadBg)
-                .cornerRadius(10)
+                .frame(maxWidth: .infinity, minHeight: 54)
+                .background(PitchXTheme.cardElevated)
+                .overlay(RoundedRectangle(cornerRadius: 16).stroke(PitchXTheme.hairlineBorder, lineWidth: 1))
+                .cornerRadius(16)
             }
         }
     }
@@ -183,9 +191,10 @@ struct ScoringView: View {
         }
         .font(.headline.bold())
         .foregroundColor(highlight ? .black : PitchXTheme.textPrimary)
-        .frame(maxWidth: .infinity, minHeight: 52)
-        .background(highlight ? PitchXTheme.neonGreen : PitchXTheme.keypadBg)
-        .cornerRadius(10)
+        .frame(maxWidth: .infinity, minHeight: 54)
+        .background(highlight ? PitchXTheme.voltGreen : PitchXTheme.cardElevated)
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(PitchXTheme.hairlineBorder, lineWidth: highlight ? 0 : 1))
+        .cornerRadius(16)
     }
 
     private func recordWicket(_ type: WicketType) {

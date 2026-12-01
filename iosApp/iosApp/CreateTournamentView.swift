@@ -16,13 +16,14 @@ struct CreateTournamentView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                PitchXTheme.darkBg.ignoresSafeArea()
+                PitchXTheme.oledBlack.ignoresSafeArea()
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
                         TextField("Tournament Name", text: $name)
                             .padding(12)
-                            .background(PitchXTheme.cardBg)
-                            .cornerRadius(10)
+                            .background(PitchXTheme.cardElevated)
+                            .overlay(RoundedRectangle(cornerRadius: 14).stroke(PitchXTheme.hairlineBorder, lineWidth: 1))
+                            .cornerRadius(14)
 
                         Picker("Format", selection: $format) {
                             Text("Round Robin").tag(TournamentFormat.roundRobin)
@@ -50,9 +51,9 @@ struct CreateTournamentView: View {
                             .font(.headline.bold())
                             .foregroundColor(.black)
                             .frame(maxWidth: .infinity)
-                            .padding()
-                            .background(PitchXTheme.neonGreen)
-                            .cornerRadius(12)
+                            .frame(height: 52)
+                            .background(PitchXTheme.voltGreen)
+                            .cornerRadius(16)
                             .disabled(isSubmitting)
                     }
                     .padding()
@@ -93,9 +94,10 @@ struct CreateTournamentView: View {
                 }
             }
         }
-        .padding()
-        .background(PitchXTheme.cardBg)
-        .cornerRadius(12)
+        .padding(16)
+        .background(PitchXTheme.cardSurface)
+        .overlay(RoundedRectangle(cornerRadius: 24).stroke(PitchXTheme.hairlineBorder, lineWidth: 1))
+        .cornerRadius(24)
     }
 
     private func submit() {

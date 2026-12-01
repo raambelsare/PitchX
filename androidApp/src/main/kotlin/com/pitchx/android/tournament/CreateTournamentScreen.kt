@@ -2,6 +2,7 @@ package com.pitchx.android.tournament
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -29,12 +30,12 @@ fun CreateTournamentScreen(
     onBack: () -> Unit
 ) {
     Scaffold(
-        containerColor = PitchXColors.PitchXDarkBg,
+        containerColor = PitchXColors.PitchXOledBlack,
         topBar = {
             TopAppBar(
                 title = { Text("New Tournament", color = PitchXColors.PitchXTextPrimary, fontWeight = FontWeight.Bold) },
                 navigationIcon = { TextButton(onClick = onBack) { Text("←", color = PitchXColors.PitchXTextPrimary, fontSize = 20.sp) } },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = PitchXColors.PitchXCardBg)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = PitchXColors.PitchXOledBlack)
             )
         }
     ) { padding ->
@@ -63,8 +64,9 @@ private fun CreateTournamentBody(
         Button(
             onClick = onSubmit,
             enabled = !uiState.isSubmitting,
-            colors = ButtonDefaults.buttonColors(containerColor = PitchXColors.PitchXNeonGreen),
-            modifier = Modifier.fillMaxWidth()
+            shape = RoundedCornerShape(16.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = PitchXColors.PitchXVoltGreen),
+            modifier = Modifier.fillMaxWidth().height(52.dp)
         ) { Text("Create & Generate Fixtures", color = Color.Black, fontWeight = FontWeight.Bold) }
     }
 }

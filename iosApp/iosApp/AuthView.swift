@@ -17,56 +17,59 @@ struct AuthView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                PitchXTheme.darkBg.ignoresSafeArea()
-                VStack(spacing: 16) {
-                    if let status, !status.isConfigured {
-                        Text("Cloud sync is not configured in this build. PitchX works 100% offline.")
-                            .font(.footnote)
-                            .foregroundColor(PitchXTheme.textSecondary)
-                            .padding(12)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(PitchXTheme.cardBg)
-                            .cornerRadius(12)
-                    }
-
-                    if let status, status.isSignedIn {
-                        signedInCard(label: status.userLabel ?? "Signed In")
-                    } else {
-                        authFormCard
-                    }
-
-                    if let err = status?.errorMessage {
-                        Text(err)
-                            .font(.caption)
-                            .foregroundColor(PitchXTheme.accentRed)
-                    }
-
-                    SignInWithAppleButton(.signIn) { request in
-                        request.requestedScopes = [.fullName, .email]
-                    } onCompletion: { result in
-                        handleAppleSignIn(result)
-                    }
-                    .signInWithAppleButtonStyle(.white)
-                    .frame(height: 48)
-                    .cornerRadius(10)
-
-                    Button("Continue Offline") {
-                        Task {
-                            status = try? await bridge.continueAsOfflineGuest()
-                            dismiss()
+                PitchXTheme.oledBlack.ignoresSafeArea()
+                ScrollView {
+                    VStack(spacing: 16) {
+                        if let status, !status.isConfigured {
+                            Text("Cloud sync is not configured in this build. PitchX works 100% offline.")
+                                .font(.footnote)
+                                .foregroundColor(PitchXTheme.textSecondary)
+                                .padding(16)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .background(PitchXTheme.cardSurface)
+                                .overlay(RoundedRectangle(cornerRadius: 24).stroke(PitchXTheme.hairlineBorder, lineWidth: 1))
+                                .cornerRadius(24)
                         }
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding()
-                    .background(PitchXTheme.keypadBg)
-                    .foregroundColor(PitchXTheme.textPrimary)
-                    .cornerRadius(10)
 
-                    Spacer()
+                        if let status, status.isSignedIn {
+                            signedInCard(label: status.userLabel ?? "Signed In")
+                        } else {
+                            authFormCard
+                        }
+
+                        if let err = status?.errorMessage {
+                            Text(err)
+                                .font(.caption)
+                                .foregroundColor(PitchXTheme.accentRed)
+                        }
+
+                        SignInWithAppleButton(.signIn) { request in
+                            request.requestedScopes = [.fullName, .email]
+                        } onCompletion: { result in
+                            handleAppleSignIn(result)
+                        }
+                        .signInWithAppleButtonStyle(.white)
+                        .frame(height: 50)
+                        .cornerRadius(16)
+
+                        Button("Continue Offline") {
+                            Task {
+                                status = try? await bridge.continueAsOfflineGuest()
+                                dismiss()
+                            }
+                        }
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 50)
+                        .background(PitchXTheme.cardSurface)
+                        .overlay(RoundedRectangle(cornerRadius: 16).stroke(PitchXTheme.hairlineBorder, lineWidth: 1))
+                        .foregroundColor(PitchXTheme.textPrimary)
+                        .cornerRadius(16)
+                    }
+                    .frame(maxWidth: 440)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 16)
+                    .padding(.bottom, 108)
                 }
-                .frame(maxWidth: 440)
-                .padding(.horizontal, 16)
-                .padding(.top, 16)
             }
             .navigationTitle("Account")
             .toolbar {
@@ -96,9 +99,10 @@ struct AuthView: View {
             .background(PitchXTheme.accentRed)
             .cornerRadius(8)
         }
-        .padding()
-        .background(PitchXTheme.cardBg)
-        .cornerRadius(12)
+        .padding(16)
+        .background(PitchXTheme.cardSurface)
+        .overlay(RoundedRectangle(cornerRadius: 24).stroke(PitchXTheme.hairlineBorder, lineWidth: 1))
+        .cornerRadius(24)
     }
 
     private var authFormCard: some View {
@@ -145,19 +149,20 @@ struct AuthView: View {
             .font(.footnote)
             .foregroundColor(PitchXTheme.neonGreen)
         }
-        .padding()
-        .background(PitchXTheme.cardBg)
-        .cornerRadius(12)
+        .padding(16)
+        .background(PitchXTheme.cardSurface)
+        .overlay(RoundedRectangle(cornerRadius: 24).stroke(PitchXTheme.hairlineBorder, lineWidth: 1))
+        .cornerRadius(24)
     }
 
     private func actionButton(_ title: String, action: @escaping () -> Void) -> some View {
         Button(title, action: action)
-            .font(.headline)
+            .font(.headline.bold())
             .foregroundColor(.black)
             .frame(maxWidth: .infinity)
-            .padding(12)
-            .background(PitchXTheme.neonGreen)
-            .cornerRadius(8)
+            .frame(height: 48)
+            .background(PitchXTheme.voltGreen)
+            .cornerRadius(16)
             .disabled(isLoading)
     }
 

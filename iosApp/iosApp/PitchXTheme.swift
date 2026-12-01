@@ -1,15 +1,25 @@
 import SwiftUI
 
 enum PitchXTheme {
-    static let darkBg = Color(hex: 0x0F1115)
-    static let cardBg = Color(hex: 0x1A1D24)
-    static let neonGreen = Color(hex: 0x00E676)
-    static let accentRed = Color(hex: 0xFF5252)
-    static let keypadBg = Color(hex: 0x242933)
+    static let oledBlack = Color(hex: 0x000000)
+    static let cardSurface = Color(hex: 0x0B0C0F)
+    static let cardElevated = Color(hex: 0x13151B)
+    static let hairlineBorder = Color(hex: 0x1E212A)
+    static let voltGreen = Color(hex: 0x00E676)
+    static let meshEmerald = Color(hex: 0x063B27)
+    static let meshTeal = Color(hex: 0x072A36)
+    static let meshEnd = Color(hex: 0x090B0E)
     static let textPrimary = Color(hex: 0xFFFFFF)
-    static let textSecondary = Color(hex: 0xB0B8C4)
-    static let divider = Color(hex: 0x2C3240)
+    static let textSecondary = Color(hex: 0x8A909E)
+    static let accentRed = Color(hex: 0xFF453A)
     static let warningAmber = Color(hex: 0xFFA000)
+
+    // Compatibility aliases mapped to Deep OLED Bento tokens
+    static let darkBg = oledBlack
+    static let cardBg = cardSurface
+    static let neonGreen = voltGreen
+    static let keypadBg = cardElevated
+    static let divider = hairlineBorder
 }
 
 extension Color {

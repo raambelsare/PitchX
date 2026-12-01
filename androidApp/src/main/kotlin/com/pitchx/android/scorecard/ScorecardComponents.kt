@@ -1,5 +1,6 @@
 package com.pitchx.android.scorecard
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -22,8 +23,9 @@ import kotlin.math.round
 fun ScorecardBattingCard(innings: InningsScorecardUiModel, onPlayerClick: (String) -> Unit = {}) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = PitchXColors.PitchXCardBg),
-        shape = RoundedCornerShape(14.dp)
+        colors = CardDefaults.cardColors(containerColor = PitchXColors.PitchXCardSurface),
+        border = BorderStroke(1.dp, PitchXColors.PitchXHairlineBorder),
+        shape = RoundedCornerShape(24.dp)
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             BattingHeaderRow()
@@ -97,8 +99,9 @@ private fun ExtrasAndTotalSection(innings: InningsScorecardUiModel) {
 fun ScorecardBowlingCard(innings: InningsScorecardUiModel, onPlayerClick: (String) -> Unit = {}) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = PitchXColors.PitchXCardBg),
-        shape = RoundedCornerShape(14.dp)
+        colors = CardDefaults.cardColors(containerColor = PitchXColors.PitchXCardSurface),
+        border = BorderStroke(1.dp, PitchXColors.PitchXHairlineBorder),
+        shape = RoundedCornerShape(24.dp)
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             BowlingHeaderRow()

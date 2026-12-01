@@ -18,7 +18,7 @@ struct TournamentListView: View {
                     List {
                         ForEach(tournaments, id: \.id) { t in
                             tournamentCard(t)
-                                .listRowBackground(PitchXTheme.darkBg)
+                                .listRowBackground(PitchXTheme.oledBlack)
                                 .listRowSeparator(.hidden)
                                 .swipeActions(edge: .trailing) {
                                     Button("Delete", role: .destructive) { deleteTarget = t }
@@ -27,6 +27,7 @@ struct TournamentListView: View {
                     }
                     .listStyle(.plain)
                     .scrollContentBackground(.hidden)
+                    .safeAreaInset(edge: .bottom) { Color.clear.frame(height: 88) }
                     .refreshable { await reload() }
                 }
             }
@@ -117,11 +118,11 @@ struct TournamentListView: View {
                     .font(.headline)
                     .foregroundColor(PitchXTheme.textPrimary)
             }
-            .padding()
+            .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(PitchXTheme.cardBg)
-            .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color(hex: 0x262B33), lineWidth: 1))
-            .cornerRadius(16)
+            .background(PitchXTheme.cardSurface)
+            .overlay(RoundedRectangle(cornerRadius: 24).stroke(PitchXTheme.hairlineBorder, lineWidth: 1))
+            .cornerRadius(24)
         }
     }
 
