@@ -107,4 +107,30 @@ class AccountHubViewModelTest {
         vm.exportUserDataJson()
         assertTrue(vm.uiState.value.exportedJsonEvent?.contains("vk18") == true)
     }
+
+    @Test
+    fun browserLinkValidationAndAutoFillPopulateReviewAndSave() = runTest(UnconfinedTestDispatcher()) {
+        val vm = AccountHubViewModel(FakeAccountRepo(), FakeSettingsRepo(), FakeAuthRepo(), FakeTournRepo(), backgroundScope)
+        vm.openImportSheet()
+        vm.updateImportUrl("https://evil.com/player")
+        vm.openBrowserExtractor()
+        assertFalse(vm.uiState.value.showBrowserExtractor)
+        assertTrue(vm.uiState.value.statusMessage?.contains("cricheroes") == true)
+
+        vm.updateImportUrl("https://cricheroes.com/player-profile/101/Rohit")
+        vm.openBrowserExtractor()
+        assertTrue(vm.uiState.value.showBrowserExtractor)
+        assertEquals(2, vm.uiState.value.importStep)
+
+        vm.onBrowserTextExtracted("Matches: 22  Innings: 20  Runs: 640  HS: 91*  Wickets: 12  Best: 3/18", true)
+        assertFalse(vm.uiState.value.showBrowserExtractor)
+        assertEquals(3, vm.uiState.value.importStep)
+        assertEquals("640", vm.uiState.value.importDraft.runs)
+        assertEquals("91", vm.uiState.value.importDraft.highScore)
+        assertEquals("3/18", vm.uiState.value.importDraft.bestBowling)
+
+        vm.saveDirectImportedStats()
+        assertFalse(vm.uiState.value.showImportSheet)
+        assertTrue(vm.uiState.value.statRecords.any { it.runsScored == 640 && it.source == CareerStatSource.CRICHEROES_IMPORT })
+    }
 }

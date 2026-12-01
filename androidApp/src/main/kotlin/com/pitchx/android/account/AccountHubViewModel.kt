@@ -6,6 +6,7 @@ import com.pitchx.shared.core.result.PitchXResult
 import com.pitchx.shared.domain.engine.BattingCareerStats
 import com.pitchx.shared.domain.engine.BowlingCareerStats
 import com.pitchx.shared.domain.engine.CareerStatsAggregator
+import com.pitchx.shared.domain.engine.CricHeroesImportParser
 import com.pitchx.shared.domain.engine.PlayerCareerStats
 import com.pitchx.shared.domain.model.scoring.MatchPreset
 import com.pitchx.shared.domain.model.scoring.ScoringResult
@@ -52,6 +53,16 @@ data class StatDraftState(
         economyRate = economy.toDoubleOrNull() ?: 0.0,
         catches = catches.toIntOrNull() ?: 0
     )
+
+    companion object {
+        fun fromRecord(r: CareerStatRecord) = StatDraftState(
+            format = r.format ?: MatchPreset.TENNIS,
+            matches = "${r.matches}", innings = "${r.innings}", runs = "${r.runsScored}",
+            highScore = "${r.highScore}", fifties = "${r.fifties}", hundreds = "${r.hundreds}",
+            fours = "${r.fours}", sixes = "${r.sixes}", wickets = "${r.wicketsTaken}",
+            bestBowling = r.bestBowling, economy = "${r.economyRate}", catches = "${r.catches}"
+        )
+    }
 }
 
 data class AccountHubUiState(
@@ -65,6 +76,10 @@ data class AccountHubUiState(
     val showUploadSheet: Boolean = false,
     val uploadDraft: StatDraftState = StatDraftState(),
     val showImportSheet: Boolean = false,
+    val importProfileUrl: String = "",
+    val importStep: Int = 1,
+    val showBrowserExtractor: Boolean = false,
+    val clipboardDetectedText: String? = null,
     val importRawText: String = "",
     val importDraft: StatDraftState = StatDraftState(format = MatchPreset.TENNIS),
     val importPreview: CricHeroesImportPreview? = null,
@@ -135,10 +150,62 @@ class AccountHubViewModel(
         }
     }
 
-    fun openImportSheet() = _uiState.update { it.copy(showImportSheet = true, importPreview = null, statusMessage = null) }
-    fun dismissImportSheet() = _uiState.update { it.copy(showImportSheet = false, importPreview = null) }
+    fun openImportSheet() = _uiState.update {
+        it.copy(showImportSheet = true, importStep = 1, showBrowserExtractor = false, importPreview = null, statusMessage = null)
+    }
+
+    fun dismissImportSheet() = _uiState.update {
+        it.copy(showImportSheet = false, showBrowserExtractor = false, importPreview = null)
+    }
+
+    fun updateImportUrl(url: String) = _uiState.update { it.copy(importProfileUrl = url, statusMessage = null) }
+    fun setImportStep(step: Int) = _uiState.update { it.copy(importStep = step, statusMessage = null) }
     fun updateImportRawText(raw: String) = _uiState.update { it.copy(importRawText = raw, importPreview = null) }
     fun updateImportDraft(transform: (StatDraftState) -> StatDraftState) = _uiState.update { it.copy(importDraft = transform(it.importDraft), importPreview = null) }
+    fun selectImportFormat(format: MatchPreset) = updateImportDraft { it.copy(format = format) }
+    fun dismissBrowserExtractor() = _uiState.update { it.copy(showBrowserExtractor = false) }
+
+    fun openBrowserExtractor() {
+        val url = _uiState.value.importProfileUrl.trim()
+        if (!CricHeroesImportParser.isValidCricHeroesUrl(url)) {
+            _uiState.update { it.copy(statusMessage = "Enter a valid cricheroes.com or cricheroes.in profile link") }
+            return
+        }
+        _uiState.update { it.copy(importProfileUrl = url, showBrowserExtractor = true, importStep = 2, statusMessage = null) }
+    }
+
+    fun onBrowserTextExtracted(rawText: String, closeAfter: Boolean) {
+        if (closeAfter) _uiState.update { it.copy(showBrowserExtractor = false) }
+        applyExtractedStats(rawText, "Extracted stats from CricHeroes. Review and save.")
+    }
+
+    fun checkClipboardForStats(clipText: String?) {
+        val raw = clipText?.trim().orEmpty()
+        if (raw.isEmpty()) return
+        val uid = _uiState.value.profile.userId
+        val valid = CricHeroesImportParser.parse(raw, null, uid, 0L).isSuccess
+        _uiState.update { it.copy(clipboardDetectedText = if (valid) raw else null) }
+    }
+
+    fun applyClipboardAutoFill() {
+        val clip = _uiState.value.clipboardDetectedText ?: return
+        _uiState.update { it.copy(clipboardDetectedText = null) }
+        applyExtractedStats(clip, "Auto-filled stats from clipboard. Review and save.")
+    }
+
+    private fun applyExtractedStats(rawText: String, successMsg: String) {
+        val uid = _uiState.value.profile.userId
+        val res = CricHeroesImportParser.parse(rawText, null, uid, System.currentTimeMillis())
+        res.fold(
+            onSuccess = { preview ->
+                val draft = preview.records.firstOrNull()?.let { StatDraftState.fromRecord(it) } ?: _uiState.value.importDraft
+                _uiState.update { it.copy(importStep = 3, importRawText = rawText, importDraft = draft, importPreview = preview, statusMessage = successMsg) }
+            },
+            onFailure = {
+                _uiState.update { it.copy(importStep = 3, importRawText = rawText, statusMessage = "Could not detect stats cleanly — edit fields or paste JSON/CSV") }
+            }
+        )
+    }
 
     fun parseCricHeroesPreview() {
         val st = _uiState.value
@@ -151,11 +218,27 @@ class AccountHubViewModel(
         }
     }
 
+    fun saveDirectImportedStats() {
+        val st = _uiState.value
+        val record = st.importDraft.toDomain(st.profile.userId, CareerStatSource.CRICHEROES_IMPORT)
+        scope.launch {
+            when (val res = accountProfileRepository.importCricHeroesData("", record)) {
+                is PitchXResult.Success -> {
+                    accountProfileRepository.confirmCricHeroesImport(res.data)
+                    _uiState.update {
+                        it.copy(showImportSheet = false, showBrowserExtractor = false, importStep = 1, importPreview = null, statusMessage = "Imported ${res.data.records.size} CricHeroes record(s)")
+                    }
+                }
+                is PitchXResult.Failure -> _uiState.update { it.copy(statusMessage = res.error.toString()) }
+            }
+        }
+    }
+
     fun confirmCricHeroesImport() {
         val preview = _uiState.value.importPreview ?: return
         scope.launch {
             accountProfileRepository.confirmCricHeroesImport(preview)
-            _uiState.update { it.copy(showImportSheet = false, importPreview = null, statusMessage = "Imported ${preview.records.size} CricHeroes record(s)") }
+            _uiState.update { it.copy(showImportSheet = false, showBrowserExtractor = false, importStep = 1, importPreview = null, statusMessage = "Imported ${preview.records.size} CricHeroes record(s)") }
         }
     }
 

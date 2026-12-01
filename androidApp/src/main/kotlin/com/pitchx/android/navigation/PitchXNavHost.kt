@@ -235,11 +235,7 @@ private fun AccountHubRoute(navController: NavHostController) {
         onSelectUploadFormat = vm::selectUploadFormat,
         onUploadDraftChange = vm::updateUploadDraft,
         onSaveUploadedStats = vm::saveUploadedStats,
-        onDismissImportCricHeroes = vm::dismissImportSheet,
-        onImportRawChange = vm::updateImportRawText,
-        onImportDraftChange = vm::updateImportDraft,
-        onParsePreview = vm::parseCricHeroesPreview,
-        onConfirmImport = vm::confirmCricHeroesImport,
+        importCallbacks = vm.cricHeroesCallbacks(),
         onBack = { navController.popBackStack() }
     )
 }
@@ -260,11 +256,7 @@ private fun SettingsRoute(navController: NavHostController) {
             if (state.authState is com.pitchx.shared.domain.repository.AuthState.SignedIn) vm.signOut()
             else navController.navigate(PitchXRoutes.AUTH)
         },
-        onDismissImport = vm::dismissImportSheet,
-        onImportRawChange = vm::updateImportRawText,
-        onImportDraftChange = vm::updateImportDraft,
-        onParsePreview = vm::parseCricHeroesPreview,
-        onConfirmImport = vm::confirmCricHeroesImport,
+        importCallbacks = vm.cricHeroesCallbacks(),
         onBack = { navController.popBackStack() }
     )
 }

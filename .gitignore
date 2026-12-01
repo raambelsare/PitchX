@@ -6,6 +6,7 @@ build/
 **/.gradle/
 .DS_Store
 .idea
+.idea/
 *.ipr
 *.iws
 

@@ -5,6 +5,7 @@ import com.pitchx.shared.domain.model.social.CareerStatRecord
 import com.pitchx.shared.domain.model.social.CareerStatSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class CricHeroesImportParserTest {
@@ -66,5 +67,83 @@ class CricHeroesImportParserTest {
         val preview = CricHeroesImportParser.parse("", fallback, "u1", 200L).getOrThrow()
         assertEquals(CareerStatSource.CRICHEROES_IMPORT, preview.records.first().source)
         assertEquals("50+ Knock", preview.certificates.first().title)
+    }
+
+    @Test
+    fun validatesCricHeroesUrls() {
+        assertTrue(CricHeroesImportParser.isValidCricHeroesUrl("https://cricheroes.com/player-profile/123456/Virat"))
+        assertTrue(CricHeroesImportParser.isValidCricHeroesUrl("https://www.cricheroes.in/player-profile/999"))
+        assertTrue(CricHeroesImportParser.isValidCricHeroesUrl("http://m.cricheroes.com/player/42?tab=stats"))
+        assertFalse(CricHeroesImportParser.isValidCricHeroesUrl(""))
+        assertFalse(CricHeroesImportParser.isValidCricHeroesUrl("https://evil-cricheroes.com/player"))
+        assertFalse(CricHeroesImportParser.isValidCricHeroesUrl("https://cricheroes.com.fake.io/player"))
+        assertFalse(CricHeroesImportParser.isValidCricHeroesUrl("ftp://cricheroes.com/player"))
+    }
+
+    @Test
+    fun parsesRenderedBrowserInnerTextValueFirstAndLabelFirst() {
+        val tileInnerText = """
+            Player Career Stats - Tennis
+            45
+            Matches
+            41
+            Innings
+            1,420
+            Runs
+            104*
+            Highest
+            8
+            50s
+            1
+            100s
+            118
+            4s
+            62
+            6s
+            29
+            Wickets
+            5/14
+            Best
+            6.12
+            Economy
+            19
+            Catches
+        """.trimIndent()
+
+        val result = CricHeroesImportParser.parse(tileInnerText, null, "u3", 7000L)
+        assertTrue(result.isSuccess)
+        val rec = result.getOrThrow().records.single()
+        assertEquals(MatchPreset.TENNIS, rec.format)
+        assertEquals(45, rec.matches)
+        assertEquals(41, rec.innings)
+        assertEquals(1420, rec.runsScored)
+        assertEquals(104, rec.highScore)
+        assertEquals(8, rec.fifties)
+        assertEquals(1, rec.hundreds)
+        assertEquals(118, rec.fours)
+        assertEquals(62, rec.sixes)
+        assertEquals(29, rec.wicketsTaken)
+        assertEquals("5/14", rec.bestBowling)
+        assertEquals(6.12, rec.economyRate)
+        assertEquals(19, rec.catches)
+    }
+
+    @Test
+    fun parsesInlineAndTabularCricHeroesCopyText() {
+        val inlineText = """
+            Matches: 28 | Inns: 25 | Runs: 810 | HS: 88*
+            50s: 5  100s: 0  4s: 72  6s: 31
+            Wkts: 19 | BBI: 4/21 | Econ: 7.4 | Catches: 11
+        """.trimIndent()
+
+        val rec = CricHeroesImportParser.parse(inlineText, null, "u4", 8000L).getOrThrow().records.single()
+        assertEquals(28, rec.matches)
+        assertEquals(25, rec.innings)
+        assertEquals(810, rec.runsScored)
+        assertEquals(88, rec.highScore)
+        assertEquals(19, rec.wicketsTaken)
+        assertEquals("4/21", rec.bestBowling)
+        assertEquals(7.4, rec.economyRate)
+        assertEquals(11, rec.catches)
     }
 }

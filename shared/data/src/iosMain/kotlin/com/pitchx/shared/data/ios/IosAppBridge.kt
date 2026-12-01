@@ -115,6 +115,12 @@ class IosAppBridge : KoinComponent {
     suspend fun upsertCareerStatRecord(record: CareerStatRecord): Boolean =
         accountProfileRepository.upsertCareerStatRecord(record) is PitchXResult.Success
 
+    fun isValidCricHeroesUrl(url: String): Boolean =
+        CricHeroesImportParser.isValidCricHeroesUrl(url)
+
+    fun parseCricHeroesRawText(userId: String, rawText: String, nowEpochMs: Long): CricHeroesImportPreview? =
+        CricHeroesImportParser.parse(rawText, null, userId, nowEpochMs).getOrNull()
+
     suspend fun previewCricHeroesImport(rawInput: String?, manualFallback: CareerStatRecord?): CricHeroesImportPreview? =
         (accountProfileRepository.importCricHeroesData(rawInput, manualFallback) as? PitchXResult.Success)?.data
 

@@ -36,11 +36,7 @@ fun SettingsScreen(
     onExportJson: () -> Unit,
     onConsumeExportedJson: () -> Unit,
     onSignOutOrSignIn: () -> Unit,
-    onDismissImport: () -> Unit,
-    onImportRawChange: (String) -> Unit,
-    onImportDraftChange: ((StatDraftState) -> StatDraftState) -> Unit,
-    onParsePreview: () -> Unit,
-    onConfirmImport: () -> Unit,
+    importCallbacks: CricHeroesImportCallbacks,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -61,7 +57,7 @@ fun SettingsScreen(
         )
     }
     if (uiState.showImportSheet) {
-        CricHeroesImportSheet(uiState.importRawText, uiState.importDraft, uiState.importPreview, uiState.statusMessage, onImportRawChange, onImportDraftChange, onParsePreview, onConfirmImport, onDismissImport)
+        CricHeroesImportSheet(uiState, importCallbacks)
     }
 }
 

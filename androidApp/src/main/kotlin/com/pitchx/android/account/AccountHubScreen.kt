@@ -39,11 +39,7 @@ fun AccountHubScreen(
     onSelectUploadFormat: (com.pitchx.shared.domain.model.scoring.MatchPreset) -> Unit,
     onUploadDraftChange: ((StatDraftState) -> StatDraftState) -> Unit,
     onSaveUploadedStats: () -> Unit,
-    onDismissImportCricHeroes: () -> Unit,
-    onImportRawChange: (String) -> Unit,
-    onImportDraftChange: ((StatDraftState) -> StatDraftState) -> Unit,
-    onParsePreview: () -> Unit,
-    onConfirmImport: () -> Unit,
+    importCallbacks: CricHeroesImportCallbacks,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -58,10 +54,7 @@ fun AccountHubScreen(
             Modifier.fillMaxSize().padding(padding)
         )
     }
-    AccountHubModals(
-        uiState, onDismissUploadStats, onSelectUploadFormat, onUploadDraftChange, onSaveUploadedStats,
-        onDismissImportCricHeroes, onImportRawChange, onImportDraftChange, onParsePreview, onConfirmImport
-    )
+    AccountHubModals(uiState, onDismissUploadStats, onSelectUploadFormat, onUploadDraftChange, onSaveUploadedStats, importCallbacks)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -141,7 +134,7 @@ private fun AccountEditBody(
         uiState.statusMessage?.let { Text(it, color = PitchXColors.PitchXVoltGreen, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
         EditProfileFormCard(uiState.profile, onProfileChange, onSaveProfile)
         BentoWideActionRow("Upload Career Stats", "Add Leather, Tennis or Box totals manually", PitchXIcons.CricketMatch, onClick = onOpenUploadStats)
-        BentoWideActionRow("Import from CricHeroes", "Paste JSON/CSV export or quick-enter totals", PitchXIcons.Trophy, accentVolt = true, onClick = onOpenImportCricHeroes)
+        BentoWideActionRow("Import from CricHeroes", "Paste profile link, extract in-app, or quick-enter totals", PitchXIcons.Trophy, accentVolt = true, onClick = onOpenImportCricHeroes)
     }
 }
 
@@ -181,16 +174,12 @@ private fun AccountHubModals(
     onSelectUploadFormat: (com.pitchx.shared.domain.model.scoring.MatchPreset) -> Unit,
     onUploadDraftChange: ((StatDraftState) -> StatDraftState) -> Unit,
     onSaveUploadedStats: () -> Unit,
-    onDismissImport: () -> Unit,
-    onImportRawChange: (String) -> Unit,
-    onImportDraftChange: ((StatDraftState) -> StatDraftState) -> Unit,
-    onParsePreview: () -> Unit,
-    onConfirmImport: () -> Unit
+    importCallbacks: CricHeroesImportCallbacks
 ) {
     if (uiState.showUploadSheet) {
         CareerStatsUploadSheet(uiState.uploadDraft, onSelectUploadFormat, onUploadDraftChange, onSaveUploadedStats, onDismissUploadStats)
     }
     if (uiState.showImportSheet) {
-        CricHeroesImportSheet(uiState.importRawText, uiState.importDraft, uiState.importPreview, uiState.statusMessage, onImportRawChange, onImportDraftChange, onParsePreview, onConfirmImport, onDismissImport)
+        CricHeroesImportSheet(uiState, importCallbacks)
     }
 }
