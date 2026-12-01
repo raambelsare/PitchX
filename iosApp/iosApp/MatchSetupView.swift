@@ -44,15 +44,16 @@ struct MatchSetupView: View {
                                 .foregroundColor(PitchXTheme.accentRed)
                         }
                         Button(isSubmitting ? "Creating..." : "Start Match") { submit() }
-                            .font(.headline)
+                            .font(.headline.bold())
                             .foregroundColor(.black)
                             .frame(maxWidth: .infinity)
-                            .padding()
+                            .frame(height: 52)
                             .background(PitchXTheme.neonGreen)
-                            .cornerRadius(12)
+                            .cornerRadius(14)
                             .disabled(isSubmitting)
                     }
-                    .padding()
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 16)
                 }
             }
             .navigationTitle("New Match")

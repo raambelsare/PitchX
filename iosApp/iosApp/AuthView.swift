@@ -64,7 +64,9 @@ struct AuthView: View {
 
                     Spacer()
                 }
-                .padding()
+                .frame(maxWidth: 440)
+                .padding(.horizontal, 16)
+                .padding(.top, 16)
             }
             .navigationTitle("Account")
             .toolbar {

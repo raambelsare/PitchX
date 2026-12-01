@@ -2,6 +2,7 @@ package com.pitchx.android.setup
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -46,8 +47,8 @@ private fun MatchSetupFormBody(
     val draft = uiState.draft
     val errors = uiState.errors
     Column(
-        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         PresetSelectorSection(draft.preset) { onIntent(MatchSetupIntent.SelectPreset(it)) }
         RulesEditorSection(draft, errors, onIntent)
@@ -66,7 +67,8 @@ private fun MatchSetupFormBody(
         Button(
             onClick = { onIntent(MatchSetupIntent.SubmitMatch) },
             enabled = !uiState.isSubmitting,
-            modifier = Modifier.fillMaxWidth().height(50.dp),
+            shape = RoundedCornerShape(14.dp),
+            modifier = Modifier.fillMaxWidth().height(52.dp),
             colors = ButtonDefaults.buttonColors(containerColor = PitchXColors.PitchXNeonGreen)
         ) {
             Text("Start Match", color = Color.Black, fontWeight = FontWeight.ExtraBold)

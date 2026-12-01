@@ -1,8 +1,10 @@
 package com.pitchx.android.auth
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -40,27 +42,30 @@ fun AuthScreen(
             )
         }
     ) { padding ->
-        Column(
-            modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            if (!uiState.isConfigured) {
-                Surface(color = PitchXColors.PitchXCardBg, modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        "Cloud sync is not configured in this build. PitchX works 100% offline.",
-                        color = PitchXColors.PitchXTextSecondary,
-                        modifier = Modifier.padding(12.dp)
-                    )
+        Box(modifier = Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
+            Column(
+                modifier = Modifier.widthIn(max = 440.dp).fillMaxWidth().padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                if (!uiState.isConfigured) {
+                    Surface(color = PitchXColors.PitchXCardBg, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            "Cloud sync is not configured in this build. PitchX works 100% offline.",
+                            color = PitchXColors.PitchXTextSecondary,
+                            modifier = Modifier.padding(12.dp)
+                        )
+                    }
                 }
-            }
-            when (val auth = uiState.authState) {
-                is AuthState.SignedIn -> SignedInCard(auth.user.email ?: auth.user.id, onSignOut)
-                else -> AuthFormCard(uiState, onEmailChange, onPasswordChange, onOtpChange, onToggleOtpMode, onToggleSignUp, onSubmitPassword, onSendOtp, onVerifyOtp)
-            }
-            uiState.errorMessage?.let { Text(it, color = PitchXColors.PitchXAccentRed, fontSize = 13.sp) }
-            uiState.infoMessage?.let { Text(it, color = PitchXColors.PitchXNeonGreen, fontSize = 13.sp) }
-            OutlinedButton(onClick = { onContinueOffline(); onBack() }, modifier = Modifier.fillMaxWidth()) {
-                Text("Continue Offline", color = PitchXColors.PitchXTextPrimary)
+                when (val auth = uiState.authState) {
+                    is AuthState.SignedIn -> SignedInCard(auth.user.email ?: auth.user.id, onSignOut)
+                    else -> AuthFormCard(uiState, onEmailChange, onPasswordChange, onOtpChange, onToggleOtpMode, onToggleSignUp, onSubmitPassword, onSendOtp, onVerifyOtp)
+                }
+                uiState.errorMessage?.let { Text(it, color = PitchXColors.PitchXAccentRed, fontSize = 13.sp) }
+                uiState.infoMessage?.let { Text(it, color = PitchXColors.PitchXNeonGreen, fontSize = 13.sp) }
+                OutlinedButton(onClick = { onContinueOffline(); onBack() }, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth().height(48.dp)) {
+                    Text("Continue Offline", color = PitchXColors.PitchXTextPrimary)
+                }
             }
         }
     }

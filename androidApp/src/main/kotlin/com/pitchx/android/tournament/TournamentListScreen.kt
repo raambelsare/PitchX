@@ -59,12 +59,12 @@ fun TournamentListScreen(
 
 @Composable
 private fun EmptyTournaments(onCreateClick: () -> Unit, modifier: Modifier) {
-    Column(modifier = modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(modifier = modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Icon(PitchXIcons.Trophy, contentDescription = null, tint = PitchXColors.PitchXNeonGreen, modifier = Modifier.size(44.dp))
         Spacer(Modifier.height(12.dp))
         Text("No tournaments yet", color = PitchXColors.PitchXTextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(12.dp))
-        Button(onClick = onCreateClick, colors = ButtonDefaults.buttonColors(containerColor = PitchXColors.PitchXNeonGreen), shape = RoundedCornerShape(14.dp)) {
+        Button(onClick = onCreateClick, colors = ButtonDefaults.buttonColors(containerColor = PitchXColors.PitchXNeonGreen), shape = RoundedCornerShape(14.dp), modifier = Modifier.height(48.dp)) {
             Text("Create Tournament", color = Color.Black, fontWeight = FontWeight.Bold)
         }
     }
@@ -72,7 +72,7 @@ private fun EmptyTournaments(onCreateClick: () -> Unit, modifier: Modifier) {
 
 @Composable
 private fun TournamentListBody(list: List<Tournament>, onClick: (String) -> Unit, onDelete: (Tournament) -> Unit) {
-    LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 88.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         items(list, key = { it.id }) { t ->
             Card(
                 modifier = Modifier.fillMaxWidth().clickable { onClick(t.id) },

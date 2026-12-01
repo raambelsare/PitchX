@@ -133,20 +133,20 @@ struct ScoringView: View {
     }
 
     private func keypadGrid(match: MatchState, inn: InningsState) -> some View {
-        VStack(spacing: 10) {
-            HStack(spacing: 10) {
+        VStack(spacing: 8) {
+            HStack(spacing: 8) {
                 runButton("0", DeliveryOutcomeDot(dummy: KotlinUnit.shared))
                 runButton("1", DeliveryOutcomeRuns(runs: 1))
                 runButton("2", DeliveryOutcomeRuns(runs: 2))
                 runButton("3", DeliveryOutcomeRuns(runs: 3))
             }
-            HStack(spacing: 10) {
+            HStack(spacing: 8) {
                 runButton("4", DeliveryOutcomeRuns(runs: 4), highlight: true)
                 runButton("6", DeliveryOutcomeRuns(runs: 6), highlight: true)
                 runButton("WD", DeliveryOutcomeWide(penaltyRuns: match.rules.widePenaltyRuns, byesOrOverthrows: 0))
                 runButton("NB", DeliveryOutcomeNoBall(penaltyRuns: match.rules.noBallPenaltyRuns, runsOffBat: 0, byesOrLegByes: 0))
             }
-            HStack(spacing: 10) {
+            HStack(spacing: 8) {
                 runButton("B", DeliveryOutcomeBye(runs: 1))
                 runButton("LB", DeliveryOutcomeLegBye(runs: 1))
                 Button("OUT") { showWicketSheet = true }

@@ -210,7 +210,11 @@ private fun WatchPublicMatchDialog(onConfirm: (String) -> Unit, onDismiss: () ->
 
 @Composable
 private fun MatchListEmptyState(onCreateMatch: () -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier = modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(
+        modifier = modifier.fillMaxWidth().padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
         Icon(PitchXIcons.CricketMatch, contentDescription = null, tint = PitchXColors.PitchXNeonGreen, modifier = Modifier.size(44.dp))
         Spacer(modifier = Modifier.height(12.dp))
         Text("No matches yet", color = PitchXColors.PitchXTextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
@@ -220,7 +224,8 @@ private fun MatchListEmptyState(onCreateMatch: () -> Unit, modifier: Modifier = 
         Button(
             onClick = onCreateMatch,
             colors = ButtonDefaults.buttonColors(containerColor = PitchXColors.PitchXNeonGreen),
-            shape = RoundedCornerShape(14.dp)
+            shape = RoundedCornerShape(14.dp),
+            modifier = Modifier.height(48.dp)
         ) { Text("Create Match", color = Color.Black, fontWeight = FontWeight.Bold) }
     }
 }
@@ -244,7 +249,7 @@ private fun MatchListContent(
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 88.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         items(matches, key = { it.matchId }) { item ->

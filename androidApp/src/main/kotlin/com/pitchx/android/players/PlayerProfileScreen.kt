@@ -68,7 +68,7 @@ private fun PresetFilterChips(selected: MatchPreset?, onSelectPreset: (MatchPres
         "Tennis" to MatchPreset.TENNIS,
         "Box" to MatchPreset.BOX
     )
-    Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
         options.forEach { (label, preset) ->
             FilterChip(
                 selected = selected == preset,

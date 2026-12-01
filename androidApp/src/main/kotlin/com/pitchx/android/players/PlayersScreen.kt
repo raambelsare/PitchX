@@ -48,7 +48,7 @@ private fun PlayersListContent(players: List<Player>, onPlayerClick: (String) ->
             Text("No players saved yet.", color = PitchXColors.PitchXTextSecondary)
         }
     } else {
-        LazyColumn(modifier = modifier, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        LazyColumn(modifier = modifier, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 88.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             items(players, key = { it.id }) { player ->
                 Card(
                     modifier = Modifier.fillMaxWidth().clickable { onPlayerClick(player.id) },

@@ -119,7 +119,9 @@ private fun HomeDashboardBody(
 ) {
     val dash = uiState.dashboard
     Column(
-        modifier = modifier.verticalScroll(rememberScrollState()).padding(16.dp),
+        modifier = modifier
+            .verticalScroll(rememberScrollState())
+            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 88.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         uiState.syncMessage?.let { Text(it, color = PitchXColors.PitchXNeonGreen, fontSize = 12.sp) }
@@ -137,18 +139,20 @@ private fun HomeDashboardBody(
 
 @Composable
 private fun QuickActionsRow(onStartMatch: () -> Unit, onNewTournament: () -> Unit, onWatchLive: () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Button(
             onClick = onStartMatch,
             colors = ButtonDefaults.buttonColors(containerColor = PitchXColors.PitchXNeonGreen),
             shape = RoundedCornerShape(14.dp),
-            modifier = Modifier.fillMaxWidth().height(54.dp)
+            modifier = Modifier.fillMaxWidth().height(52.dp)
         ) {
-            Icon(PitchXIcons.Play, contentDescription = null, tint = Color.Black, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-            Text("Start Match", color = Color.Black, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                Icon(PitchXIcons.Play, contentDescription = null, tint = Color.Black, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Start Match", color = Color.Black, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
+            }
         }
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             SecondaryActionCard("New Tournament", onNewTournament, Modifier.weight(1f))
             SecondaryActionCard("Watch Live", onWatchLive, Modifier.weight(1f))
         }
@@ -161,9 +165,9 @@ private fun SecondaryActionCard(label: String, onClick: () -> Unit, modifier: Mo
         colors = CardDefaults.cardColors(containerColor = PitchXColors.PitchXCardBg),
         border = BorderStroke(1.dp, CardBorderColor),
         shape = RoundedCornerShape(14.dp),
-        modifier = modifier.clickable(onClick = onClick)
+        modifier = modifier.height(48.dp).clickable(onClick = onClick)
     ) {
-        Box(modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(label, color = PitchXColors.PitchXTextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         }
     }
@@ -193,7 +197,7 @@ private fun LiveNowSection(liveMatches: List<MatchSummary>, onResumeMatch: (Stri
 
 @Composable
 private fun AtAGlanceStatsStrip(stats: DashboardStats) {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         StatPill("Matches", "${stats.totalMatches}", Modifier.weight(1f))
         StatPill("Tournaments", "${stats.tournamentCount}", Modifier.weight(1f))
         StatPill("Players", "${stats.totalPlayers}", Modifier.weight(1f))
@@ -208,7 +212,7 @@ private fun StatPill(label: String, value: String, modifier: Modifier) {
         shape = RoundedCornerShape(16.dp),
         modifier = modifier
     ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(modifier = Modifier.fillMaxWidth().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(value, color = PitchXColors.PitchXNeonGreen, style = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, fontFeatureSettings = "tnum"))
             Text(label, color = PitchXColors.PitchXTextSecondary, fontSize = 11.sp)
         }
@@ -217,25 +221,27 @@ private fun StatPill(label: String, value: String, modifier: Modifier) {
 
 @Composable
 private fun QuickStartPresetsSection(onSelectPreset: (MatchPreset) -> Unit) {
-    Text("QUICK START A MATCH", color = PitchXColors.PitchXTextSecondary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-    val presets = listOf(
-        Triple(MatchPreset.LEATHER, "Leather Ball", "20 Overs • Official ICC Rules & Free Hit"),
-        Triple(MatchPreset.TENNIS, "Tennis Ball", "10 Overs • Turf & Gully Cricket"),
-        Triple(MatchPreset.BOX, "Box Cricket", "6 Overs • 5 Balls/Over • Last Man Standing")
-    )
-    presets.forEach { (preset, title, subtitle) ->
-        Card(
-            colors = CardDefaults.cardColors(containerColor = PitchXColors.PitchXCardBg),
-            border = BorderStroke(1.dp, CardBorderColor),
-            shape = RoundedCornerShape(16.dp),
-            modifier = Modifier.fillMaxWidth().clickable { onSelectPreset(preset) }
-        ) {
-            Row(modifier = Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(title, color = PitchXColors.PitchXTextPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                    Text(subtitle, color = PitchXColors.PitchXTextSecondary, fontSize = 12.sp)
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("QUICK START A MATCH", color = PitchXColors.PitchXTextSecondary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        val presets = listOf(
+            Triple(MatchPreset.LEATHER, "Leather Ball", "20 Overs • Official ICC Rules & Free Hit"),
+            Triple(MatchPreset.TENNIS, "Tennis Ball", "10 Overs • Turf & Gully Cricket"),
+            Triple(MatchPreset.BOX, "Box Cricket", "6 Overs • 5 Balls/Over • Last Man Standing")
+        )
+        presets.forEach { (preset, title, subtitle) ->
+            Card(
+                colors = CardDefaults.cardColors(containerColor = PitchXColors.PitchXCardBg),
+                border = BorderStroke(1.dp, CardBorderColor),
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth().clickable { onSelectPreset(preset) }
+            ) {
+                Row(modifier = Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(title, color = PitchXColors.PitchXTextPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        Text(subtitle, color = PitchXColors.PitchXTextSecondary, fontSize = 12.sp)
+                    }
+                    Icon(PitchXIcons.Play, contentDescription = null, tint = PitchXColors.PitchXNeonGreen, modifier = Modifier.size(18.dp))
                 }
-                Icon(PitchXIcons.Play, contentDescription = null, tint = PitchXColors.PitchXNeonGreen, modifier = Modifier.size(18.dp))
             }
         }
     }

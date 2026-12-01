@@ -78,21 +78,28 @@ struct MatchListView: View {
 
     private var emptyState: some View {
         VStack(spacing: 14) {
+            Spacer()
+            Image(systemName: "sportscourt.fill")
+                .font(.system(size: 40))
+                .foregroundColor(PitchXTheme.neonGreen)
             Text("No matches yet")
                 .font(.title2.bold())
                 .foregroundColor(PitchXTheme.textPrimary)
             Text("Tap + to set up teams, rules, and start scoring.")
                 .font(.subheadline)
+                .multilineTextAlignment(.center)
                 .foregroundColor(PitchXTheme.textSecondary)
             Button("Create Match") { showSetup = true }
-                .font(.headline)
+                .font(.headline.bold())
                 .foregroundColor(.black)
-                .padding(.horizontal, 24)
-                .padding(.vertical, 12)
+                .frame(height: 48)
+                .padding(.horizontal, 28)
                 .background(PitchXTheme.neonGreen)
-                .cornerRadius(10)
+                .cornerRadius(14)
+            Spacer()
         }
-        .padding()
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(.horizontal, 16)
     }
 
     private func matchCard(_ item: MatchSummary) -> some View {

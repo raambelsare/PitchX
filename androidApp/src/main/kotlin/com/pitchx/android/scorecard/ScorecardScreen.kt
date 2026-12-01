@@ -142,7 +142,7 @@ private fun InningsTabBody(state: ScorecardUiState.Content, onPlayerClick: (Stri
     val activeInnings = state.scorecard.innings.getOrNull(state.selectedInningsIndex) ?: return
     val activeAnalytics = state.analytics.inningsAnalytics.getOrNull(state.selectedInningsIndex)
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         ScorecardBattingCard(activeInnings, onPlayerClick)
@@ -157,7 +157,7 @@ private fun InningsTabBody(state: ScorecardUiState.Content, onPlayerClick: (Stri
 @Composable
 private fun ChartsTabBody(inningsAnalytics: List<com.pitchx.shared.domain.engine.InningsAnalyticsUiModel>) {
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         inningsAnalytics.forEach { ManhattanChartCard(it) }

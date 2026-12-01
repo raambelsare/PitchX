@@ -90,7 +90,7 @@ private fun PitchXBottomBar(currentRoute: String?, navController: NavHostControl
     val items = listOf(
         Triple(PitchXRoutes.HOME, "Home", PitchXIcons.Home),
         Triple(PitchXRoutes.MATCH_LIST, "Matches", PitchXIcons.CricketMatch),
-        Triple(PitchXRoutes.TOURNAMENTS, "Cups", PitchXIcons.Trophy),
+        Triple(PitchXRoutes.TOURNAMENTS, "Tournaments", PitchXIcons.Trophy),
         Triple(PitchXRoutes.PLAYERS, "Players", PitchXIcons.Players)
     )
     Column {
@@ -101,7 +101,7 @@ private fun PitchXBottomBar(currentRoute: String?, navController: NavHostControl
                     selected = currentRoute == route,
                     onClick = { navController.navigate(route) { popUpTo(PitchXRoutes.HOME) { saveState = true }; launchSingleTop = true; restoreState = true } },
                     icon = { Icon(imageVector = icon, contentDescription = label, modifier = Modifier.size(22.dp)) },
-                    label = { Text(label, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold) },
+                    label = { Text(label, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, maxLines = 1) },
                     colors = NavigationBarItemDefaults.colors(
                         selectedIconColor = Color.Black,
                         selectedTextColor = PitchXColors.PitchXNeonGreen,

@@ -68,6 +68,7 @@ struct TournamentListView: View {
 
     private var emptyState: some View {
         VStack(spacing: 14) {
+            Spacer()
             Image(systemName: "trophy.fill")
                 .font(.system(size: 40))
                 .foregroundColor(PitchXTheme.neonGreen)
@@ -75,14 +76,16 @@ struct TournamentListView: View {
                 .font(.title3.bold())
                 .foregroundColor(PitchXTheme.textPrimary)
             Button("Create Tournament") { showCreate = true }
-                .font(.headline)
+                .font(.headline.bold())
                 .foregroundColor(.black)
-                .padding(.horizontal, 24)
-                .padding(.vertical, 12)
+                .frame(height: 48)
+                .padding(.horizontal, 28)
                 .background(PitchXTheme.neonGreen)
-                .cornerRadius(12)
+                .cornerRadius(14)
+            Spacer()
         }
-        .padding()
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(.horizontal, 16)
     }
 
     private func tournamentCard(_ t: Tournament) -> some View {
