@@ -7,7 +7,16 @@ final class ThemeManager: ObservableObject {
 
     init() {
         let raw = UserDefaults.standard.string(forKey: "pitchx_theme_mode")
-        self.themeMode = ThemeMode.entries.first { $0.name == raw } ?? .oledDark
+        let initial: ThemeMode
+        if raw == ThemeMode.light.name {
+            initial = .light
+        } else if raw == ThemeMode.system.name {
+            initial = .system
+        } else {
+            initial = .oledDark
+        }
+        self.themeMode = initial
+        Self.applyWindowStyle(initial)
     }
 
     var preferredColorScheme: ColorScheme? {
@@ -21,8 +30,31 @@ final class ThemeManager: ObservableObject {
 
     func setTheme(_ mode: ThemeMode) {
         themeMode = mode
+        Self.applyWindowStyle(mode)
         Task {
             _ = try? await IosAppBridge().updateThemeMode(mode: mode)
+        }
+    }
+
+    func applyCurrentStyle() {
+        Self.applyWindowStyle(themeMode)
+    }
+
+    static func applyWindowStyle(_ mode: ThemeMode) {
+        let style: UIUserInterfaceStyle
+        switch mode {
+        case .oledDark: style = .dark
+        case .light: style = .light
+        case .system: style = .unspecified
+        default: style = .dark
+        }
+        DispatchQueue.main.async {
+            for scene in UIApplication.shared.connectedScenes {
+                guard let windowScene = scene as? UIWindowScene else { continue }
+                for window in windowScene.windows {
+                    window.overrideUserInterfaceStyle = style
+                }
+            }
         }
     }
 
@@ -30,6 +62,7 @@ final class ThemeManager: ObservableObject {
         if let prefs = try? await IosAppBridge().getPreferences() {
             await MainActor.run {
                 self.themeMode = prefs.themeMode
+                Self.applyWindowStyle(prefs.themeMode)
             }
         }
     }

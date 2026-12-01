@@ -82,12 +82,12 @@ object PitchXRoutes {
 fun PitchXNavHost(navController: NavHostController = rememberNavController()) {
     val backStack by navController.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route
-    val topTabs = setOf(PitchXRoutes.HOME, PitchXRoutes.MATCH_LIST, PitchXRoutes.TOURNAMENTS, PitchXRoutes.PLAYERS)
+    val topTabs = setOf(PitchXRoutes.HOME, PitchXRoutes.MATCH_LIST, PitchXRoutes.TOURNAMENTS, PitchXRoutes.ACCOUNT)
     val tabs = listOf(
         BentoNavTab(PitchXRoutes.HOME, "Home", PitchXIcons.Home),
         BentoNavTab(PitchXRoutes.MATCH_LIST, "Matches", PitchXIcons.CricketMatch),
         BentoNavTab(PitchXRoutes.TOURNAMENTS, "Tournaments", PitchXIcons.Trophy),
-        BentoNavTab(PitchXRoutes.PLAYERS, "Players", PitchXIcons.Players)
+        BentoNavTab(PitchXRoutes.ACCOUNT, "Account", PitchXIcons.AccountCircle)
     )
     Box(modifier = Modifier.fillMaxSize().background(PitchXColors.PitchXOledBlack)) {
         NavHost(navController = navController, startDestination = PitchXRoutes.HOME) {
@@ -208,7 +208,7 @@ private fun HomeDashboardRoute(navController: NavHostController) {
         onOpenMatchesTab = { navController.navigate(PitchXRoutes.MATCH_LIST) },
         onOpenTournamentsTab = { navController.navigate(PitchXRoutes.TOURNAMENTS) },
         onOpenPlayersTab = { navController.navigate(PitchXRoutes.PLAYERS) },
-        onOpenAuth = { navController.navigate(PitchXRoutes.ACCOUNT) },
+        onOpenAuth = { navController.navigate(PitchXRoutes.ACCOUNT) { popUpTo(PitchXRoutes.HOME) { saveState = true }; launchSingleTop = true; restoreState = true } },
         onSyncNow = vm::syncNow,
         onOpenFindPlayers = vm::openFindPlayers,
         onDismissFindPlayers = vm::dismissFindPlayers,

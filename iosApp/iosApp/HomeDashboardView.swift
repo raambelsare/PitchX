@@ -89,42 +89,43 @@ struct HomeDashboardView: View {
     }
 
     private var headerRow: some View {
-        HStack(alignment: .center) {
-            HStack(spacing: 6) {
-                Image(systemName: "arrow.triangle.2.circlepath")
-                    .font(.system(size: 12, weight: .bold))
-                Text(authStatus?.isConfigured == true ? "Synced" : "Offline")
-                    .font(.caption2.bold())
-            }
-            .foregroundColor(PitchXTheme.voltGreen)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 7)
-            .background(PitchXTheme.cardSurface)
-            .overlay(Capsule().stroke(PitchXTheme.hairlineBorder, lineWidth: 1))
-            .clipShape(Capsule())
+        ZStack(alignment: .center) {
+            HStack(alignment: .center) {
+                HStack(spacing: 6) {
+                    Image(systemName: "arrow.triangle.2.circlepath")
+                        .font(.system(size: 12, weight: .bold))
+                    Text(authStatus?.isConfigured == true ? "Synced" : "Offline")
+                        .font(.caption2.bold())
+                }
+                .foregroundColor(PitchXTheme.voltGreen)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 7)
+                .background(PitchXTheme.cardSurface)
+                .overlay(Capsule().stroke(PitchXTheme.hairlineBorder, lineWidth: 1))
+                .clipShape(Capsule())
 
-            Spacer()
+                Spacer()
 
-            Text("PitchX")
-                .font(.system(size: 20, weight: .heavy))
-                .foregroundColor(PitchXTheme.textPrimary)
-
-            Spacer()
-
-            Button {
-                selectedTab = .account
-            } label: {
-                ZStack {
-                    Circle()
-                        .fill(PitchXTheme.cardSurface)
-                        .frame(width: 38, height: 38)
-                        .overlay(Circle().stroke(PitchXTheme.hairlineBorder, lineWidth: 1))
-                    Image(systemName: "person.fill")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundColor(authStatus?.isSignedIn == true ? PitchXTheme.voltGreen : PitchXTheme.textPrimary)
+                Button {
+                    selectedTab = .account
+                } label: {
+                    ZStack {
+                        Circle()
+                            .fill(PitchXTheme.cardSurface)
+                            .frame(width: 40, height: 40)
+                            .overlay(Circle().stroke(PitchXTheme.hairlineBorder, lineWidth: 1))
+                        Image(systemName: "person.fill")
+                            .font(.system(size: 17, weight: .semibold))
+                            .foregroundColor(authStatus?.isSignedIn == true ? PitchXTheme.voltGreen : PitchXTheme.textPrimary)
+                    }
                 }
             }
+
+            Text("PitchX")
+                .font(.system(size: 22, weight: .heavy))
+                .foregroundColor(PitchXTheme.textPrimary)
         }
+        .frame(maxWidth: .infinity, minHeight: 44)
     }
 
     private var topToggleBar: some View {

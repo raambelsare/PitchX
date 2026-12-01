@@ -42,18 +42,18 @@ struct BentoHeroCard: View {
                     ZStack {
                         Circle()
                             .fill(Color.white.opacity(0.16))
-                            .frame(width: 38, height: 38)
+                            .frame(width: 40, height: 40)
                         Image(systemName: iconName)
-                            .font(.system(size: 16, weight: .semibold))
+                            .font(.system(size: 19, weight: .semibold))
                             .foregroundColor(PitchXTheme.voltGreen)
                     }
                     Spacer()
                     ZStack {
                         Circle()
                             .fill(Color.white)
-                            .frame(width: 38, height: 38)
+                            .frame(width: 40, height: 40)
                         Image(systemName: "arrow.up.right")
-                            .font(.system(size: 14, weight: .bold))
+                            .font(.system(size: 15, weight: .bold))
                             .foregroundColor(.black)
                     }
                 }
@@ -61,10 +61,10 @@ struct BentoHeroCard: View {
                 HStack(alignment: .bottom) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(eyebrow)
-                            .font(.caption.weight(.medium))
+                            .font(.system(size: 12, weight: .medium))
                             .foregroundColor(Color.white.opacity(0.78))
                         Text(heroTitle)
-                            .font(.title2.weight(.heavy))
+                            .font(.system(size: 22, weight: .bold))
                             .foregroundColor(.white)
                             .multilineTextAlignment(.leading)
                     }
@@ -108,20 +108,22 @@ struct BentoStatTile: View {
                     ZStack {
                         Circle()
                             .fill(PitchXTheme.cardElevated)
-                            .frame(width: 36, height: 36)
+                            .frame(width: 38, height: 38)
                         Image(systemName: iconName)
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(.system(size: 17, weight: .semibold))
                             .foregroundColor(PitchXTheme.voltGreen)
                     }
                     VStack(alignment: .leading, spacing: 1) {
                         Text(titleLine1)
-                            .font(.caption.weight(.semibold))
+                            .font(.system(size: 15, weight: .semibold))
                             .foregroundColor(PitchXTheme.textPrimary)
                             .lineLimit(1)
+                            .minimumScaleFactor(0.85)
                         Text(titleLine2)
-                            .font(.caption2)
+                            .font(.system(size: 12))
                             .foregroundColor(PitchXTheme.textSecondary)
                             .lineLimit(1)
+                            .minimumScaleFactor(0.82)
                     }
                     Spacer()
                     Image(systemName: "chevron.right")
@@ -131,12 +133,12 @@ struct BentoStatTile: View {
 
                 HStack(alignment: .bottom) {
                     Text(value)
-                        .font(.system(size: 28, weight: .heavy))
+                        .font(.system(size: 28, weight: .bold))
                         .monospacedDigit()
                         .foregroundColor(PitchXTheme.voltGreen)
                     Spacer()
                     BentoSparklineView(style: sparkline)
-                        .frame(width: 48, height: 22)
+                        .frame(width: 44, height: 22, alignment: .bottomTrailing)
                 }
             }
             .padding(14)
@@ -154,25 +156,27 @@ struct BentoSparklineView: View {
     var body: some View {
         switch style {
         case .bars:
-            HStack(alignment: .bottom, spacing: 3) {
-                ForEach(Array([0.45, 0.75, 0.55, 1.0, 0.7].enumerated()), id: \.offset) { idx, frac in
+            HStack(alignment: .bottom, spacing: 4) {
+                ForEach(Array([10.0, 16.0, 12.0, 22.0, 15.0].enumerated()), id: \.offset) { idx, h in
                     RoundedRectangle(cornerRadius: 2)
                         .fill(idx == 3 ? PitchXTheme.voltGreen : PitchXTheme.sparkInactive)
-                        .frame(width: 6, height: 20 * frac)
+                        .frame(width: 5, height: h)
                 }
             }
+            .frame(height: 22, alignment: .bottom)
         case .wave:
             GeometryReader { geo in
                 Path { path in
-                    path.move(to: CGPoint(x: 0, y: geo.size.height * 0.7))
+                    path.move(to: CGPoint(x: 0, y: geo.size.height * 0.72))
                     path.addCurve(
-                        to: CGPoint(x: geo.size.width, y: geo.size.height * 0.25),
+                        to: CGPoint(x: geo.size.width, y: geo.size.height * 0.22),
                         control1: CGPoint(x: geo.size.width * 0.3, y: geo.size.height * 0.1),
                         control2: CGPoint(x: geo.size.width * 0.65, y: geo.size.height * 0.9)
                     )
                 }
-                .stroke(PitchXTheme.voltGreen, style: StrokeStyle(lineWidth: 2.2, lineCap: .round))
+                .stroke(PitchXTheme.voltGreen, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
             }
+            .frame(width: 44, height: 20)
         case .dots:
             VStack(spacing: 4) {
                 ForEach(0..<2, id: \.self) { row in
@@ -186,6 +190,7 @@ struct BentoSparklineView: View {
                     }
                 }
             }
+            .frame(width: 41, height: 14)
         case .pulse:
             GeometryReader { geo in
                 Path { path in
@@ -196,8 +201,9 @@ struct BentoSparklineView: View {
                     path.addLine(to: CGPoint(x: geo.size.width * 0.8, y: geo.size.height * 0.4))
                     path.addLine(to: CGPoint(x: geo.size.width, y: geo.size.height * 0.4))
                 }
-                .stroke(PitchXTheme.voltGreen, style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
+                .stroke(PitchXTheme.voltGreen, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
             }
+            .frame(width: 44, height: 20)
         }
     }
 }
@@ -215,18 +221,18 @@ struct BentoWideActionRow: View {
                 ZStack {
                     Circle()
                         .fill(PitchXTheme.cardElevated)
-                        .frame(width: 42, height: 42)
+                        .frame(width: 44, height: 44)
                     Image(systemName: iconName)
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(.system(size: 19, weight: .semibold))
                         .foregroundColor(PitchXTheme.voltGreen)
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
-                        .font(.subheadline.bold())
+                        .font(.system(size: 15, weight: .semibold))
                         .foregroundColor(PitchXTheme.textPrimary)
                         .lineLimit(1)
                     Text(subtitle)
-                        .font(.caption)
+                        .font(.system(size: 12))
                         .foregroundColor(PitchXTheme.textSecondary)
                         .lineLimit(1)
                 }
@@ -234,9 +240,9 @@ struct BentoWideActionRow: View {
                 ZStack {
                     Circle()
                         .fill(accentVolt ? PitchXTheme.voltGreen : PitchXTheme.textPrimary)
-                        .frame(width: 38, height: 38)
+                        .frame(width: 40, height: 40)
                     Image(systemName: "arrow.up.right")
-                        .font(.system(size: 13, weight: .bold))
+                        .font(.system(size: 15, weight: .bold))
                         .foregroundColor(accentVolt ? .black : PitchXTheme.oledBlack)
                 }
             }
@@ -258,28 +264,30 @@ struct FloatingPillNavBar: View {
                 Button {
                     selectedTab = tab
                 } label: {
-                    VStack(spacing: 4) {
+                    VStack(spacing: 2) {
                         Image(systemName: tab.fallbackImage)
-                            .font(.system(size: 16, weight: .semibold))
+                            .font(.system(size: 21, weight: .semibold))
                         Text(tab.rawValue)
-                            .font(.system(size: 10, weight: .semibold))
+                            .font(.system(size: 11, weight: .semibold))
                             .lineLimit(1)
                         Circle()
                             .fill(selected ? PitchXTheme.voltGreen : Color.clear)
                             .frame(width: 4, height: 4)
                     }
                     .foregroundColor(selected ? PitchXTheme.voltGreen : PitchXTheme.textSecondary)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 8)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .padding(.vertical, 4)
                     .background(selected ? PitchXTheme.cardElevated : Color.clear)
-                    .cornerRadius(26)
+                    .cornerRadius(28)
                 }
             }
         }
         .padding(6)
+        .frame(height: 68)
         .background(PitchXTheme.navBarSurface)
-        .overlay(RoundedRectangle(cornerRadius: 32).stroke(PitchXTheme.navBarBorder, lineWidth: 1))
-        .cornerRadius(32)
+        .overlay(RoundedRectangle(cornerRadius: 34).stroke(PitchXTheme.navBarBorder, lineWidth: 1))
+        .cornerRadius(34)
+        .shadow(color: Color.black.opacity(0.35), radius: 8, y: 4)
         .padding(.horizontal, 16)
         .padding(.bottom, 12)
     }

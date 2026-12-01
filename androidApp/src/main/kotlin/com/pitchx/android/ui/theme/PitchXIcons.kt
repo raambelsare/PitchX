@@ -25,21 +25,25 @@ object PitchXIcons {
     val CricketMatch: ImageVector by lazy {
         ImageVector.Builder("CricketMatch", 24.dp, 24.dp, 24f, 24f).apply {
             path(fill = strokeFill, pathFillType = PathFillType.EvenOdd) {
-                // Solid geometric stadium ground pill
-                moveTo(6f, 5f); horizontalLineTo(18f)
-                curveTo(20.21f, 5f, 22f, 6.79f, 22f, 9f); verticalLineTo(15f)
-                curveTo(22f, 17.21f, 20.21f, 19f, 18f, 19f); horizontalLineTo(6f)
-                curveTo(3.79f, 19f, 2f, 17.21f, 2f, 15f); verticalLineTo(9f)
-                curveTo(2f, 6.79f, 3.79f, 5f, 6f, 5f); close()
-                // Center rectangular pitch cutout
-                moveTo(8f, 10.2f); horizontalLineTo(16f); verticalLineTo(13.8f)
-                horizontalLineTo(8f); close()
-                // Left crease line cutout
-                moveTo(5.6f, 8.2f); horizontalLineTo(6.9f); verticalLineTo(15.8f)
-                horizontalLineTo(5.6f); close()
-                // Right crease line cutout
-                moveTo(17.1f, 8.2f); horizontalLineTo(18.4f); verticalLineTo(15.8f)
-                horizontalLineTo(17.1f); close()
+                // Bold filled stadium silhouette (x=2..22, y=4..20, rx=3) matching sportscourt.fill
+                moveTo(5f, 4f); horizontalLineTo(19f)
+                curveTo(20.66f, 4f, 22f, 5.34f, 22f, 7f); verticalLineTo(17f)
+                curveTo(22f, 18.66f, 20.66f, 20f, 19f, 20f); horizontalLineTo(5f)
+                curveTo(3.34f, 20f, 2f, 18.66f, 2f, 17f); verticalLineTo(7f)
+                curveTo(2f, 5.34f, 3.34f, 4f, 5f, 4f); close()
+                // Top & bottom center divider cutouts (disjoint from center ring)
+                moveTo(11.35f, 4.7f); horizontalLineTo(12.65f); verticalLineTo(9.1f); horizontalLineTo(11.35f); close()
+                moveTo(11.35f, 14.9f); horizontalLineTo(12.65f); verticalLineTo(19.3f); horizontalLineTo(11.35f); close()
+                // Center ring cutout + inner center line bar
+                moveTo(15.0f, 12f); arcTo(3.0f, 3.0f, 0f, true, true, 9.0f, 12f); arcTo(3.0f, 3.0f, 0f, true, true, 15.0f, 12f); close()
+                moveTo(13.7f, 12f); arcTo(1.7f, 1.7f, 0f, true, true, 10.3f, 12f); arcTo(1.7f, 1.7f, 0f, true, true, 13.7f, 12f); close()
+                moveTo(11.35f, 10.4f); horizontalLineTo(12.65f); verticalLineTo(13.6f); horizontalLineTo(11.35f); close()
+                // Left pitch-end crease cutout
+                moveTo(2.4f, 8.2f); horizontalLineTo(5.6f); verticalLineTo(15.8f); horizontalLineTo(2.4f)
+                verticalLineTo(14.6f); horizontalLineTo(4.4f); verticalLineTo(9.4f); horizontalLineTo(2.4f); close()
+                // Right pitch-end crease cutout
+                moveTo(21.6f, 8.2f); horizontalLineTo(18.4f); verticalLineTo(15.8f); horizontalLineTo(21.6f)
+                verticalLineTo(14.6f); horizontalLineTo(19.6f); verticalLineTo(9.4f); horizontalLineTo(21.6f); close()
             }
         }.build()
     }
@@ -122,6 +126,21 @@ object PitchXIcons {
         }.build()
     }
 
+    val AccountCircle: ImageVector by lazy {
+        ImageVector.Builder("AccountCircle", 24.dp, 24.dp, 24f, 24f).apply {
+            path(fill = strokeFill, pathFillType = PathFillType.EvenOdd) {
+                moveTo(22f, 12f); arcTo(10f, 10f, 0f, true, true, 2f, 12f)
+                arcTo(10f, 10f, 0f, true, true, 22f, 12f); close()
+                moveTo(15.2f, 8.8f); arcTo(3.2f, 3.2f, 0f, true, true, 8.8f, 8.8f)
+                arcTo(3.2f, 3.2f, 0f, true, true, 15.2f, 8.8f); close()
+                moveTo(12f, 13.4f); curveTo(9.0f, 13.4f, 6.6f, 14.9f, 5.9f, 17.5f)
+                curveTo(7.4f, 19.4f, 9.6f, 20.5f, 12f, 20.5f)
+                curveTo(14.4f, 20.5f, 16.6f, 19.4f, 18.1f, 17.5f)
+                curveTo(17.4f, 14.9f, 15.0f, 13.4f, 12f, 13.4f); close()
+            }
+        }.build()
+    }
+
     val Account: ImageVector by lazy {
         ImageVector.Builder("Account", 24.dp, 24.dp, 24f, 24f).apply {
             path(fill = strokeFill) {
@@ -137,15 +156,15 @@ object PitchXIcons {
 
     val Eye: ImageVector by lazy {
         ImageVector.Builder("Eye", 24.dp, 24.dp, 24f, 24f).apply {
-            path(stroke = strokeFill, strokeLineWidth = 2f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
-                moveTo(2f, 12f); curveTo(5f, 7f, 8.5f, 5.5f, 12f, 5.5f)
-                curveTo(15.5f, 5.5f, 19f, 7f, 22f, 12f)
-                curveTo(19f, 17f, 15.5f, 18.5f, 12f, 18.5f)
-                curveTo(8.5f, 18.5f, 5f, 17f, 2f, 12f); close()
-            }
-            path(fill = strokeFill) {
-                moveTo(12f, 12f); moveTo(14.5f, 12f); arcTo(2.5f, 2.5f, 0f, true, true, 9.5f, 12f)
-                arcTo(2.5f, 2.5f, 0f, true, true, 14.5f, 12f); close()
+            path(fill = strokeFill, pathFillType = PathFillType.EvenOdd) {
+                moveTo(12f, 5f); curveTo(6.5f, 5f, 2.3f, 8.3f, 1.1f, 12f)
+                curveTo(2.3f, 15.7f, 6.5f, 19f, 12f, 19f)
+                curveTo(17.5f, 19f, 21.7f, 15.7f, 22.9f, 12f)
+                curveTo(21.7f, 8.3f, 17.5f, 5f, 12f, 5f); close()
+                moveTo(16.2f, 12f); arcTo(4.2f, 4.2f, 0f, true, true, 7.8f, 12f)
+                arcTo(4.2f, 4.2f, 0f, true, true, 16.2f, 12f); close()
+                moveTo(14.0f, 12f); arcTo(2.0f, 2.0f, 0f, true, true, 10.0f, 12f)
+                arcTo(2.0f, 2.0f, 0f, true, true, 14.0f, 12f); close()
             }
         }.build()
     }

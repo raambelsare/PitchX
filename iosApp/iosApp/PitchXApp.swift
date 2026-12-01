@@ -41,6 +41,10 @@ struct PitchXApp: App {
             }
             .environmentObject(themeManager)
             .preferredColorScheme(themeManager.preferredColorScheme)
+            .onAppear { themeManager.applyCurrentStyle() }
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+                themeManager.applyCurrentStyle()
+            }
             .task { await themeManager.refreshFromBridge() }
         }
     }

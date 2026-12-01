@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextStyle
@@ -65,13 +66,13 @@ fun BentoHeroCard(
 private fun HeroTopRow(icon: ImageVector) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         Box(
-            modifier = Modifier.size(38.dp).background(Color(0x28FFFFFF), CircleShape),
+            modifier = Modifier.size(40.dp).background(Color(0x28FFFFFF), CircleShape),
             contentAlignment = Alignment.Center
         ) {
-            Icon(icon, contentDescription = null, tint = PitchXColors.PitchXVoltGreen, modifier = Modifier.size(20.dp))
+            Icon(icon, contentDescription = null, tint = PitchXColors.PitchXVoltGreen, modifier = Modifier.size(22.dp))
         }
         Box(
-            modifier = Modifier.size(38.dp).background(Color.White, CircleShape),
+            modifier = Modifier.size(40.dp).background(Color.White, CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Icon(PitchXIcons.ArrowUpRight, contentDescription = null, tint = Color.Black, modifier = Modifier.size(18.dp))
@@ -84,7 +85,7 @@ private fun HeroBottomRow(eyebrow: String, heroTitle: String) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(eyebrow, color = Color(0xCCFFFFFF), fontSize = 12.sp, fontWeight = FontWeight.Medium)
-            Text(heroTitle, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2)
+            Text(heroTitle, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 2)
         }
         FiveDotScale()
     }
@@ -120,8 +121,8 @@ fun BentoStatTile(
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             StatTileHeader(icon, titleLine1, titleLine2)
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
-                Text(value, color = PitchXColors.PitchXVoltGreen, style = TextStyle(fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, fontFeatureSettings = "tnum"))
-                BentoSparkline(sparkline, Modifier.size(width = 48.dp, height = 22.dp))
+                Text(value, color = PitchXColors.PitchXVoltGreen, style = TextStyle(fontSize = 28.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"))
+                BentoSparkline(sparkline)
             }
         }
     }
@@ -130,73 +131,72 @@ fun BentoStatTile(
 @Composable
 private fun StatTileHeader(icon: ImageVector, line1: String, line2: String) {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Box(modifier = Modifier.size(36.dp).background(PitchXColors.PitchXCardElevated, CircleShape), contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = null, tint = PitchXColors.PitchXVoltGreen, modifier = Modifier.size(18.dp))
+        Box(modifier = Modifier.size(38.dp).background(PitchXColors.PitchXCardElevated, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = null, tint = PitchXColors.PitchXVoltGreen, modifier = Modifier.size(20.dp))
         }
         Column(modifier = Modifier.weight(1f)) {
-            Text(line1, color = PitchXColors.PitchXTextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            Text(line2, color = PitchXColors.PitchXTextSecondary, fontSize = 11.sp, maxLines = 1)
+            Text(line1, color = PitchXColors.PitchXTextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(line2, color = PitchXColors.PitchXTextSecondary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Icon(PitchXIcons.ChevronRight, contentDescription = null, tint = PitchXColors.PitchXTextSecondary, modifier = Modifier.size(14.dp))
     }
 }
 
 @Composable
-private fun BentoSparkline(style: BentoSparklineStyle, modifier: Modifier) {
+private fun BentoSparkline(style: BentoSparklineStyle) {
+    when (style) {
+        BentoSparklineStyle.BARS -> SparklineBars()
+        BentoSparklineStyle.DOTS -> SparklineDots()
+        BentoSparklineStyle.WAVE -> SparklineCanvas(wave = true)
+        BentoSparklineStyle.PULSE -> SparklineCanvas(wave = false)
+    }
+}
+
+@Composable
+private fun SparklineBars() {
     val active = PitchXColors.PitchXVoltGreen
     val inactive = PitchXColors.PitchXSparkInactive
-    Canvas(modifier = modifier) {
-        when (style) {
-            BentoSparklineStyle.BARS -> drawMiniBars(active, inactive)
-            BentoSparklineStyle.WAVE -> drawSmoothWave(active)
-            BentoSparklineStyle.DOTS -> drawDotMatrix(active, inactive)
-            BentoSparklineStyle.PULSE -> drawPulseCurve(active)
+    val heights = listOf(10.dp, 16.dp, 12.dp, 22.dp, 15.dp)
+    Row(modifier = Modifier.height(22.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.Bottom) {
+        heights.forEachIndexed { idx, h ->
+            Box(modifier = Modifier.width(5.dp).height(h).clip(RoundedCornerShape(2.dp)).background(if (idx == 3) active else inactive))
         }
     }
 }
 
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawMiniBars(active: Color, inactive: Color) {
-    val heights = listOf(0.45f, 0.75f, 0.55f, 1.0f, 0.7f)
-    val barW = size.width / 8f
-    heights.forEachIndexed { idx, frac ->
-        val h = size.height * frac
-        val x = idx * (barW * 1.6f)
-        val c = if (idx == 3) active else inactive
-        drawRoundRect(c, Offset(x, size.height - h), Size(barW, h), CornerRadius(3f, 3f))
-    }
-}
-
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawSmoothWave(active: Color) {
-    val path = Path().apply {
-        moveTo(0f, size.height * 0.7f)
-        cubicTo(size.width * 0.3f, size.height * 0.1f, size.width * 0.6f, size.height * 0.9f, size.width, size.height * 0.25f)
-    }
-    drawPath(path, active, style = Stroke(width = 3.5f, cap = StrokeCap.Round))
-}
-
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawDotMatrix(activeColor: Color, inactiveColor: Color) {
-    for (row in 0..1) {
-        for (col in 0..4) {
-            val active = (row == 1 && col >= 2) || (row == 0 && col == 4)
-            drawCircle(
-                color = if (active) activeColor else inactiveColor,
-                radius = 3f,
-                center = Offset(4f + col * 9.5f, 6f + row * 10f)
-            )
+@Composable
+private fun SparklineDots() {
+    val activeColor = PitchXColors.PitchXVoltGreen
+    val inactiveColor = PitchXColors.PitchXSparkInactive
+    Column(modifier = Modifier.size(width = 41.dp, height = 14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        for (row in 0..1) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                for (col in 0..4) {
+                    val active = (row == 1 && col >= 2) || (row == 0 && col == 4)
+                    Box(modifier = Modifier.size(5.dp).clip(CircleShape).background(if (active) activeColor else inactiveColor))
+                }
+            }
         }
     }
 }
 
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawPulseCurve(active: Color) {
-    val path = Path().apply {
-        moveTo(0f, size.height * 0.65f)
-        lineTo(size.width * 0.3f, size.height * 0.65f)
-        lineTo(size.width * 0.45f, size.height * 0.15f)
-        lineTo(size.width * 0.65f, size.height * 0.85f)
-        lineTo(size.width * 0.8f, size.height * 0.4f)
-        lineTo(size.width, size.height * 0.4f)
+@Composable
+private fun SparklineCanvas(wave: Boolean) {
+    val active = PitchXColors.PitchXVoltGreen
+    Canvas(modifier = Modifier.size(width = 44.dp, height = 20.dp)) {
+        val stroke = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+        val path = Path().apply {
+            if (wave) {
+                moveTo(0f, size.height * 0.72f)
+                cubicTo(size.width * 0.3f, size.height * 0.1f, size.width * 0.65f, size.height * 0.9f, size.width, size.height * 0.22f)
+            } else {
+                moveTo(0f, size.height * 0.65f); lineTo(size.width * 0.3f, size.height * 0.65f)
+                lineTo(size.width * 0.45f, size.height * 0.15f); lineTo(size.width * 0.65f, size.height * 0.85f)
+                lineTo(size.width * 0.8f, size.height * 0.4f); lineTo(size.width, size.height * 0.4f)
+            }
+        }
+        drawPath(path, active, style = stroke)
     }
-    drawPath(path, active, style = Stroke(width = 3.5f, cap = StrokeCap.Round))
 }
 
 @Composable
@@ -214,16 +214,16 @@ fun BentoWideActionRow(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)
     ) {
         Row(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(modifier = Modifier.size(42.dp).background(PitchXColors.PitchXCardElevated, CircleShape), contentAlignment = Alignment.Center) {
-                Icon(icon, contentDescription = null, tint = PitchXColors.PitchXVoltGreen, modifier = Modifier.size(20.dp))
+            Box(modifier = Modifier.size(44.dp).background(PitchXColors.PitchXCardElevated, CircleShape), contentAlignment = Alignment.Center) {
+                Icon(icon, contentDescription = null, tint = PitchXColors.PitchXVoltGreen, modifier = Modifier.size(22.dp))
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(title, color = PitchXColors.PitchXTextPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1)
+                Text(title, color = PitchXColors.PitchXTextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1)
                 Text(subtitle, color = PitchXColors.PitchXTextSecondary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             val btnBg = if (accentVolt) PitchXColors.PitchXVoltGreen else PitchXColors.PitchXTextPrimary
             val arrowTint = if (accentVolt) Color.Black else PitchXColors.PitchXOledBlack
-            Box(modifier = Modifier.size(38.dp).background(btnBg, CircleShape), contentAlignment = Alignment.Center) {
+            Box(modifier = Modifier.size(40.dp).background(btnBg, CircleShape), contentAlignment = Alignment.Center) {
                 Icon(PitchXIcons.ArrowUpRight, contentDescription = null, tint = arrowTint, modifier = Modifier.size(18.dp))
             }
         }
@@ -240,11 +240,12 @@ fun FloatingPillNavBar(
     Box(modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
         Surface(
             color = PitchXColors.PitchXNavBarSurface,
-            shape = RoundedCornerShape(32.dp),
+            shape = RoundedCornerShape(34.dp),
+            shadowElevation = 8.dp,
             border = BorderStroke(1.dp, PitchXColors.PitchXNavBarBorder),
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().height(68.dp)
         ) {
-            Row(modifier = Modifier.fillMaxWidth().padding(6.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+            Row(modifier = Modifier.fillMaxSize().padding(6.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                 tabs.forEach { tab ->
                     FloatingPillItem(tab, selected = currentRoute == tab.route, onClick = { onSelectRoute(tab.route) }, modifier = Modifier.weight(1f))
                 }
@@ -258,12 +259,14 @@ private fun FloatingPillItem(tab: BentoNavTab, selected: Boolean, onClick: () ->
     val bg = if (selected) PitchXColors.PitchXCardElevated else Color.Transparent
     val tint = if (selected) PitchXColors.PitchXVoltGreen else PitchXColors.PitchXTextSecondary
     Column(
-        modifier = modifier.clip(RoundedCornerShape(26.dp)).background(bg).clickable(onClick = onClick).padding(vertical = 8.dp),
+        modifier = modifier.fillMaxHeight().clip(RoundedCornerShape(28.dp)).background(bg).clickable(onClick = onClick).padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+        verticalArrangement = Arrangement.Center
     ) {
-        Icon(tab.icon, contentDescription = tab.label, tint = tint, modifier = Modifier.size(20.dp))
-        Text(tab.label, color = tint, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Icon(tab.icon, contentDescription = tab.label, tint = tint, modifier = Modifier.size(24.dp))
+        Spacer(Modifier.height(2.dp))
+        Text(tab.label, color = tint, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Spacer(Modifier.height(2.dp))
         Box(modifier = Modifier.size(4.dp).background(if (selected) PitchXColors.PitchXVoltGreen else Color.Transparent, CircleShape))
     }
 }

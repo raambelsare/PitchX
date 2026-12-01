@@ -100,24 +100,37 @@ private fun HomeOverlays(
 private fun HomeSingleRowHeader(syncStatus: SyncStatus, authState: AuthState, onSyncNow: () -> Unit, onOpenAuth: () -> Unit) {
     val syncText = if (!syncStatus.isConfigured) "Offline" else if (syncStatus.totalPending > 0) "Sync (${syncStatus.totalPending})" else "Synced"
     val authTint = if (authState is AuthState.SignedIn) PitchXColors.PitchXVoltGreen else PitchXColors.PitchXTextPrimary
-    Row(
-        modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .statusBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .heightIn(min = 44.dp)
     ) {
-        HeaderSyncBadge(syncText, onSyncNow)
-        Text("PitchX", color = PitchXColors.PitchXTextPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
+        HeaderSyncBadge(syncText, onSyncNow, Modifier.align(Alignment.CenterStart))
+        Text(
+            text = "PitchX",
+            color = PitchXColors.PitchXTextPrimary,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = 22.sp,
+            modifier = Modifier.align(Alignment.Center)
+        )
         Box(
-            modifier = Modifier.size(38.dp).clip(CircleShape).background(PitchXColors.PitchXCardSurface).clickable(onClick = onOpenAuth),
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(PitchXColors.PitchXCardSurface)
+                .clickable(onClick = onOpenAuth),
             contentAlignment = Alignment.Center
-        ) { Icon(PitchXIcons.Account, contentDescription = "Account", tint = authTint, modifier = Modifier.size(18.dp)) }
+        ) { Icon(PitchXIcons.Account, contentDescription = "Account", tint = authTint, modifier = Modifier.size(20.dp)) }
     }
 }
 
 @Composable
-private fun HeaderSyncBadge(label: String, onClick: () -> Unit) {
+private fun HeaderSyncBadge(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Row(
-        modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(PitchXColors.PitchXCardSurface).clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 7.dp),
+        modifier = modifier.clip(RoundedCornerShape(20.dp)).background(PitchXColors.PitchXCardSurface).clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {

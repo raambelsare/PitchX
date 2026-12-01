@@ -6,7 +6,7 @@ PitchX works **100% offline** by default. Follow this guide when you are ready t
 
 ## 1. Supabase Project & Schema Migrations
 
-1. Create a new project in the [Supabase Dashboard](https://supabase.com/dashboard).
+1. Create a new project (for example, `ap-south-1`) in the [Supabase Dashboard](https://supabase.com/dashboard).
 2. Open **SQL Editor** and run all three migrations in **exact chronological order**:
    1. `supabase/migrations/20261105000000_initial_schema.sql` — creates `public.matches` with owner RLS policies.
    2. `supabase/migrations/20261201000000_sync_and_spectator.sql` — adds `is_public`, `public.players`, append-only `public.match_events`, and spectator `SELECT` policies.
