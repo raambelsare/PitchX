@@ -35,8 +35,16 @@ class IosAppBridge : KoinComponent {
     private val eventStore: EventStore by inject()
     private val playerRepository: PlayerRepository by inject()
     private val authRepository: AuthRepository by inject()
+    private val tournamentRepository: TournamentRepository by inject()
     private val supabaseConfig: SupabaseConfig by inject()
     private val idGenerator: IdGenerator by inject()
+
+    suspend fun loadDashboard(): DashboardUiModel {
+        val matches = matchScoringRepository.observeMatchSummaries().first()
+        val tournaments = tournamentRepository.observeTournaments().first()
+        val players = (playerRepository.getAllPlayers() as? ScoringResult.Success)?.value.orEmpty()
+        return DashboardProjector.project(matches, tournaments, players.size)
+    }
 
     suspend fun loadMatchSummaries(): List<MatchSummary> =
         matchScoringRepository.observeMatchSummaries().first()

@@ -9,8 +9,22 @@ struct PitchXApp: App {
 
     var body: some Scene {
         WindowGroup {
-            MatchListView()
-                .preferredColorScheme(.dark)
+            TabView {
+                HomeDashboardView()
+                    .tabItem {
+                        Label("Home", systemImage: "house.fill")
+                    }
+                MatchListView()
+                    .tabItem {
+                        Label("Matches", systemImage: "sportscourt.fill")
+                    }
+                AuthView()
+                    .tabItem {
+                        Label("Account", systemImage: "person.crop.circle.fill")
+                    }
+            }
+            .tint(PitchXTheme.neonGreen)
+            .preferredColorScheme(.dark)
         }
     }
 }

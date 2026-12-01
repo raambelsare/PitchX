@@ -1,25 +1,25 @@
 package com.pitchx.android.navigation
 
 import android.net.Uri
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.rememberNavController
+import androidx.navigation.compose.*
 import androidx.navigation.navArgument
 import com.pitchx.android.auth.AuthScreen
 import com.pitchx.android.auth.AuthViewModel
+import com.pitchx.android.home.HomeDashboardScreen
+import com.pitchx.android.home.HomeDashboardViewModel
 import com.pitchx.android.matches.MatchListScreen
 import com.pitchx.android.matches.MatchListViewModel
-import com.pitchx.android.players.PlayerProfileScreen
-import com.pitchx.android.players.PlayerProfileViewModel
-import com.pitchx.android.players.PlayersDirectoryViewModel
-import com.pitchx.android.players.PlayersScreen
+import com.pitchx.android.players.*
 import com.pitchx.android.scorecard.ScorecardScreen
 import com.pitchx.android.scorecard.ScorecardViewModel
 import com.pitchx.android.scoring.ScoringIntent
@@ -28,11 +28,13 @@ import com.pitchx.android.scoring.ScoringViewModel
 import com.pitchx.android.setup.MatchSetupScreen
 import com.pitchx.android.setup.MatchSetupViewModel
 import com.pitchx.android.tournament.*
+import com.pitchx.android.ui.theme.PitchXColors
 import com.pitchx.shared.domain.model.scoring.MatchPreset
 import com.pitchx.shared.domain.model.scoring.MatchStatus
 import org.koin.androidx.compose.koinViewModel
 
 object PitchXRoutes {
+    const val HOME = "home"
     const val MATCH_LIST = "match_list"
     const val MATCH_SETUP = "match_setup?tournamentId={tournamentId}&fixtureId={fixtureId}&teamA={teamA}&teamB={teamB}&preset={preset}"
     const val AUTH = "auth"
@@ -64,13 +66,48 @@ object PitchXRoutes {
 
 @Composable
 fun PitchXNavHost(navController: NavHostController = rememberNavController()) {
-    NavHost(navController = navController, startDestination = PitchXRoutes.MATCH_LIST) {
-        addMainRoutes(navController)
-        addTournamentAndPlayerRoutes(navController)
+    val backStack by navController.currentBackStackEntryAsState()
+    val currentRoute = backStack?.destination?.route
+    val topTabs = setOf(PitchXRoutes.HOME, PitchXRoutes.MATCH_LIST, PitchXRoutes.TOURNAMENTS, PitchXRoutes.PLAYERS)
+    Scaffold(
+        containerColor = PitchXColors.PitchXDarkBg,
+        bottomBar = { if (currentRoute in topTabs) PitchXBottomBar(currentRoute, navController) }
+    ) { padding ->
+        NavHost(navController = navController, startDestination = PitchXRoutes.HOME, modifier = Modifier.padding(padding)) {
+            addTopLevelTabRoutes(navController)
+            addFocusedDetailRoutes(navController)
+        }
     }
 }
 
-private fun NavGraphBuilder.addMainRoutes(navController: NavHostController) {
+@Composable
+private fun PitchXBottomBar(currentRoute: String?, navController: NavHostController) {
+    val items = listOf(
+        Triple(PitchXRoutes.HOME, "Home", "🏠"),
+        Triple(PitchXRoutes.MATCH_LIST, "Matches", "🏏"),
+        Triple(PitchXRoutes.TOURNAMENTS, "Cups", "🏆"),
+        Triple(PitchXRoutes.PLAYERS, "Players", "👤")
+    )
+    NavigationBar(containerColor = PitchXColors.PitchXCardBg) {
+        items.forEach { (route, label, icon) ->
+            NavigationBarItem(
+                selected = currentRoute == route,
+                onClick = { navController.navigate(route) { popUpTo(PitchXRoutes.HOME) { saveState = true }; launchSingleTop = true; restoreState = true } },
+                icon = { Text(icon, fontSize = 18.sp) },
+                label = { Text(label, fontSize = 11.sp, fontWeight = FontWeight.SemiBold) },
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = Color.Black,
+                    selectedTextColor = PitchXColors.PitchXNeonGreen,
+                    indicatorColor = PitchXColors.PitchXNeonGreen,
+                    unselectedTextColor = PitchXColors.PitchXTextSecondary
+                )
+            )
+        }
+    }
+}
+
+private fun NavGraphBuilder.addTopLevelTabRoutes(navController: NavHostController) {
+    composable(PitchXRoutes.HOME) { HomeDashboardRoute(navController) }
     composable(PitchXRoutes.MATCH_LIST) {
         MatchListRoute(
             onCreateMatch = { navController.navigate(PitchXRoutes.matchSetupRoute()) },
@@ -81,28 +118,21 @@ private fun NavGraphBuilder.addMainRoutes(navController: NavHostController) {
             onOpenMatch = { id, status -> navController.navigate(matchRouteForStatus(id, status)) }
         )
     }
-    composable(PitchXRoutes.AUTH) { AuthRoute(onBack = { navController.popBackStack() }) }
-    composable(
-        route = PitchXRoutes.MATCH_SETUP,
-        arguments = listOf(
-            navArgument("tournamentId") { type = NavType.StringType; nullable = true; defaultValue = null },
-            navArgument("fixtureId") { type = NavType.StringType; nullable = true; defaultValue = null },
-            navArgument("teamA") { type = NavType.StringType; nullable = true; defaultValue = null },
-            navArgument("teamB") { type = NavType.StringType; nullable = true; defaultValue = null },
-            navArgument("preset") { type = NavType.StringType; nullable = true; defaultValue = null }
-        )
-    ) { entry ->
-        val args = entry.arguments
-        MatchSetupRoute(
-            tournamentId = args?.getString("tournamentId"),
-            fixtureId = args?.getString("fixtureId"),
-            teamA = args?.getString("teamA"),
-            teamB = args?.getString("teamB"),
-            presetName = args?.getString("preset"),
-            onBack = { navController.popBackStack() },
-            onMatchCreated = { id -> navController.navigate(PitchXRoutes.scoringRoute(id)) { popUpTo(PitchXRoutes.MATCH_LIST) } }
+    composable(PitchXRoutes.TOURNAMENTS) {
+        TournamentListRoute(
+            onCreateClick = { navController.navigate(PitchXRoutes.CREATE_TOURNAMENT) },
+            onTournamentClick = { id -> navController.navigate(PitchXRoutes.tournamentDetailRoute(id)) },
+            onBack = { navController.popBackStack() }
         )
     }
+    composable(PitchXRoutes.PLAYERS) {
+        PlayersRoute(onPlayerClick = { pid -> navController.navigate(PitchXRoutes.playerProfileRoute(pid)) }, onBack = { navController.popBackStack() })
+    }
+}
+
+private fun NavGraphBuilder.addFocusedDetailRoutes(navController: NavHostController) {
+    composable(PitchXRoutes.AUTH) { AuthRoute(onBack = { navController.popBackStack() }) }
+    addMatchSetupRoute(navController)
     composable(PitchXRoutes.SCORING, listOf(navArgument("matchId") { type = NavType.StringType })) { entry ->
         val matchId = entry.arguments?.getString("matchId") ?: return@composable
         ScoringRoute(matchId = matchId, onOpenScorecard = { navController.navigate(PitchXRoutes.scorecardRoute(matchId)) })
@@ -112,51 +142,61 @@ private fun NavGraphBuilder.addMainRoutes(navController: NavHostController) {
         listOf(navArgument("matchId") { type = NavType.StringType }, navArgument("readOnly") { type = NavType.BoolType; defaultValue = false })
     ) { entry ->
         val matchId = entry.arguments?.getString("matchId") ?: return@composable
-        ScorecardRoute(
-            matchId = matchId,
-            isReadOnly = entry.arguments?.getBoolean("readOnly") ?: false,
-            onPlayerClick = { pid -> navController.navigate(PitchXRoutes.playerProfileRoute(pid)) },
-            onBack = { navController.popBackStack() }
-        )
-    }
-}
-
-private fun NavGraphBuilder.addTournamentAndPlayerRoutes(navController: NavHostController) {
-    composable(PitchXRoutes.PLAYERS) {
-        PlayersRoute(onPlayerClick = { pid -> navController.navigate(PitchXRoutes.playerProfileRoute(pid)) }, onBack = { navController.popBackStack() })
+        ScorecardRoute(matchId, entry.arguments?.getBoolean("readOnly") ?: false, { navController.navigate(PitchXRoutes.playerProfileRoute(it)) }, { navController.popBackStack() })
     }
     composable(PitchXRoutes.PLAYER_PROFILE, listOf(navArgument("playerId") { type = NavType.StringType })) { entry ->
-        val pid = entry.arguments?.getString("playerId") ?: return@composable
-        PlayerProfileRoute(playerId = pid, onBack = { navController.popBackStack() })
-    }
-    composable(PitchXRoutes.TOURNAMENTS) {
-        TournamentListRoute(
-            onCreateClick = { navController.navigate(PitchXRoutes.CREATE_TOURNAMENT) },
-            onTournamentClick = { id -> navController.navigate(PitchXRoutes.tournamentDetailRoute(id)) },
-            onBack = { navController.popBackStack() }
-        )
+        PlayerProfileRoute(entry.arguments?.getString("playerId") ?: return@composable) { navController.popBackStack() }
     }
     composable(PitchXRoutes.CREATE_TOURNAMENT) {
-        CreateTournamentRoute(
-            onCreated = { id -> navController.navigate(PitchXRoutes.tournamentDetailRoute(id)) { popUpTo(PitchXRoutes.TOURNAMENTS) } },
-            onBack = { navController.popBackStack() }
-        )
+        CreateTournamentRoute({ id -> navController.navigate(PitchXRoutes.tournamentDetailRoute(id)) { popUpTo(PitchXRoutes.TOURNAMENTS) } }, { navController.popBackStack() })
     }
     composable(PitchXRoutes.TOURNAMENT_DETAIL, listOf(navArgument("tournamentId") { type = NavType.StringType })) { entry ->
         val tid = entry.arguments?.getString("tournamentId") ?: return@composable
-        TournamentDetailRoute(
-            tournamentId = tid,
-            onStartFixture = { fix, preset ->
-                navController.navigate(PitchXRoutes.matchSetupRoute(tid, fix.id, fix.teamAName, fix.teamBName, preset))
-            },
-            onOpenMatch = { id, status -> navController.navigate(matchRouteForStatus(id, status)) },
-            onBack = { navController.popBackStack() }
+        TournamentDetailRoute(tid, { fix, preset -> navController.navigate(PitchXRoutes.matchSetupRoute(tid, fix.id, fix.teamAName, fix.teamBName, preset)) }, { id, st -> navController.navigate(matchRouteForStatus(id, st)) }, { navController.popBackStack() })
+    }
+}
+
+private fun NavGraphBuilder.addMatchSetupRoute(navController: NavHostController) {
+    val args = listOf(
+        navArgument("tournamentId") { type = NavType.StringType; nullable = true; defaultValue = null },
+        navArgument("fixtureId") { type = NavType.StringType; nullable = true; defaultValue = null },
+        navArgument("teamA") { type = NavType.StringType; nullable = true; defaultValue = null },
+        navArgument("teamB") { type = NavType.StringType; nullable = true; defaultValue = null },
+        navArgument("preset") { type = NavType.StringType; nullable = true; defaultValue = null }
+    )
+    composable(route = PitchXRoutes.MATCH_SETUP, arguments = args) { entry ->
+        val a = entry.arguments
+        MatchSetupRoute(
+            a?.getString("tournamentId"), a?.getString("fixtureId"), a?.getString("teamA"), a?.getString("teamB"), a?.getString("preset"),
+            onBack = { navController.popBackStack() },
+            onMatchCreated = { id -> navController.navigate(PitchXRoutes.scoringRoute(id)) { popUpTo(PitchXRoutes.HOME) } }
         )
     }
 }
 
 private fun matchRouteForStatus(id: String, status: MatchStatus): String =
     if (status == MatchStatus.COMPLETED) PitchXRoutes.scorecardRoute(id) else PitchXRoutes.scoringRoute(id)
+
+@Composable
+private fun HomeDashboardRoute(navController: NavHostController) {
+    val vm: HomeDashboardViewModel = koinViewModel()
+    val uiState by vm.uiState.collectAsState()
+    LaunchedEffect(Unit) { vm.refreshPlayersCount() }
+    LaunchedEffect(vm) { vm.spectatorMatchId.collect { navController.navigate(PitchXRoutes.scorecardRoute(it, readOnly = true)) } }
+    HomeDashboardScreen(
+        uiState = uiState,
+        onStartMatch = { navController.navigate(PitchXRoutes.matchSetupRoute()) },
+        onNewTournament = { navController.navigate(PitchXRoutes.CREATE_TOURNAMENT) },
+        onOpenWatchDialog = vm::openWatchDialog,
+        onDismissWatchDialog = vm::dismissWatchDialog,
+        onWatchPublicMatch = vm::watchPublicMatch,
+        onResumeMatch = { navController.navigate(PitchXRoutes.scoringRoute(it)) },
+        onOpenScorecard = { navController.navigate(PitchXRoutes.scorecardRoute(it)) },
+        onOpenTournament = { navController.navigate(PitchXRoutes.tournamentDetailRoute(it)) },
+        onOpenAuth = { navController.navigate(PitchXRoutes.AUTH) },
+        onSyncNow = vm::syncNow
+    )
+}
 
 @Composable
 private fun AuthRoute(onBack: () -> Unit) {

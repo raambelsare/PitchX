@@ -14,6 +14,7 @@
 		100000050000000000000001 /* ScoringView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000050000000000000001 /* ScoringView.swift */; };
 		100000060000000000000001 /* ScorecardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000060000000000000001 /* ScorecardView.swift */; };
 		100000070000000000000001 /* AuthView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000070000000000000001 /* AuthView.swift */; };
+		100000080000000000000001 /* HomeDashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000080000000000000001 /* HomeDashboardView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -25,6 +26,7 @@
 		200000050000000000000001 /* ScoringView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScoringView.swift; sourceTree = "<group>"; };
 		200000060000000000000001 /* ScorecardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScorecardView.swift; sourceTree = "<group>"; };
 		200000070000000000000001 /* AuthView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthView.swift; sourceTree = "<group>"; };
+		200000080000000000000001 /* HomeDashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeDashboardView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -56,6 +58,7 @@
 				200000050000000000000001 /* ScoringView.swift */,
 				200000060000000000000001 /* ScorecardView.swift */,
 				200000070000000000000001 /* AuthView.swift */,
+				200000080000000000000001 /* HomeDashboardView.swift */,
 			);
 			path = iosApp;
 			sourceTree = "<group>";
@@ -127,6 +130,7 @@
 				100000050000000000000001 /* ScoringView.swift in Sources */,
 				100000060000000000000001 /* ScorecardView.swift in Sources */,
 				100000070000000000000001 /* AuthView.swift in Sources */,
+				100000080000000000000001 /* HomeDashboardView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
