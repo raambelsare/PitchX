@@ -5,6 +5,7 @@ import com.pitchx.shared.core.result.PitchXError
 import com.pitchx.shared.core.result.PitchXResult
 import com.pitchx.shared.domain.engine.*
 import com.pitchx.shared.domain.model.scoring.*
+import com.pitchx.shared.domain.model.tournament.*
 import com.pitchx.shared.domain.repository.*
 import com.pitchx.shared.domain.util.IdGenerator
 import kotlinx.coroutines.flow.first
@@ -30,6 +31,14 @@ data class IosAuthStatus(
     val errorMessage: String? = null
 )
 
+data class IosTournamentDetailBundle(
+    val tournament: Tournament,
+    val fixtures: List<TournamentFixture>,
+    val matchStatuses: Map<String, MatchStatus>,
+    val pointsTable: List<PointsTableRow>,
+    val leaderboards: TournamentLeaderboards
+)
+
 class IosAppBridge : KoinComponent {
     private val matchScoringRepository: MatchScoringRepository by inject()
     private val eventStore: EventStore by inject()
@@ -51,6 +60,38 @@ class IosAppBridge : KoinComponent {
 
     suspend fun deleteMatch(matchId: String): Boolean =
         matchScoringRepository.deleteMatch(matchId) is ScoringResult.Success
+
+    suspend fun loadTournaments(): List<Tournament> =
+        tournamentRepository.observeTournaments().first()
+
+    suspend fun createTournament(
+        name: String,
+        format: TournamentFormat,
+        preset: MatchPreset,
+        teams: List<String>
+    ): Tournament? {
+        val res = tournamentRepository.createTournament(name, format, preset, teams)
+        return (res as? ScoringResult.Success)?.value
+    }
+
+    suspend fun deleteTournament(tournamentId: String): Boolean =
+        tournamentRepository.deleteTournament(tournamentId) is ScoringResult.Success
+
+    suspend fun loadTournamentDetail(tournamentId: String): IosTournamentDetailBundle? {
+        val tournament = (tournamentRepository.getTournament(tournamentId) as? ScoringResult.Success)?.value ?: return null
+        val fixtures = tournamentRepository.observeFixtures(tournamentId).first()
+        val matches = (tournamentRepository.getTournamentMatches(tournamentId) as? ScoringResult.Success)?.value.orEmpty()
+        return IosTournamentDetailBundle(
+            tournament = tournament,
+            fixtures = fixtures,
+            matchStatuses = matches.associate { it.matchId to it.status },
+            pointsTable = PointsTableCalculator.calculate(tournament.teams, matches),
+            leaderboards = TournamentLeaderboardCalculator.calculate(matches)
+        )
+    }
+
+    suspend fun linkFixtureToMatch(fixtureId: String, tournamentId: String, matchId: String): Boolean =
+        tournamentRepository.linkFixtureToMatch(fixtureId, tournamentId, matchId) is ScoringResult.Success
 
     suspend fun createMatch(
         preset: MatchPreset,

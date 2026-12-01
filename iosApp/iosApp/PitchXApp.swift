@@ -18,6 +18,10 @@ struct PitchXApp: App {
                     .tabItem {
                         Label("Matches", systemImage: "sportscourt.fill")
                     }
+                TournamentListView()
+                    .tabItem {
+                        Label("Tournaments", systemImage: "trophy.fill")
+                    }
                 AuthView()
                     .tabItem {
                         Label("Account", systemImage: "person.crop.circle.fill")

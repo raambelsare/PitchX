@@ -7,11 +7,13 @@ struct HomeDashboardView: View {
     @State private var authStatus: IosAuthStatus?
     @State private var showSetup = false
     @State private var setupPreset: MatchPreset = .box
+    @State private var showCreateTournament = false
     @State private var showAuth = false
     @State private var showInfoAlert = false
     @State private var infoAlertMessage = ""
     @State private var selectedScoringMatchId: String?
     @State private var selectedScorecardMatchId: String?
+    @State private var selectedTournamentId: String?
 
     var body: some View {
         NavigationStack {
@@ -25,6 +27,9 @@ struct HomeDashboardView: View {
                                 liveNowSection(dash.liveMatches)
                             }
                             statsStrip(dash.quickStats)
+                            if !dash.activeTournaments.isEmpty {
+                                activeTournamentsSection(dash.activeTournaments)
+                            }
                             if dash.liveMatches.isEmpty && dash.recentCompletedMatches.isEmpty {
                                 quickStartPresetsSection
                             } else {
@@ -63,10 +68,19 @@ struct HomeDashboardView: View {
             .navigationDestination(item: $selectedScorecardMatchId) { matchId in
                 ScorecardView(matchId: matchId)
             }
+            .navigationDestination(item: $selectedTournamentId) { tid in
+                TournamentDetailView(tournamentId: tid)
+            }
             .sheet(isPresented: $showSetup, onDismiss: { Task { await reload() } }) {
                 MatchSetupView(initialPreset: setupPreset) { createdId in
                     showSetup = false
                     selectedScoringMatchId = createdId
+                }
+            }
+            .sheet(isPresented: $showCreateTournament, onDismiss: { Task { await reload() } }) {
+                CreateTournamentView { createdId in
+                    showCreateTournament = false
+                    selectedTournamentId = createdId
                 }
             }
             .sheet(isPresented: $showAuth, onDismiss: { Task { await reload() } }) {
@@ -100,8 +114,7 @@ struct HomeDashboardView: View {
             }
             HStack(spacing: 10) {
                 secondaryAction("New Tournament") {
-                    infoAlertMessage = "Tournaments sync from Android or cloud; create matches anytime offline."
-                    showInfoAlert = true
+                    showCreateTournament = true
                 }
                 secondaryAction("Watch Live") {
                     infoAlertMessage = "Sign in with Supabase configured to watch live public matches."
@@ -215,6 +228,33 @@ struct HomeDashboardView: View {
             .background(PitchXTheme.cardBg)
             .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color(hex: 0x262B33), lineWidth: 1))
             .cornerRadius(16)
+        }
+    }
+
+    private func activeTournamentsSection(_ tournaments: [Tournament]) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("ACTIVE TOURNAMENTS")
+                .font(.caption.bold())
+                .foregroundColor(PitchXTheme.textSecondary)
+            ForEach(tournaments, id: \.id) { t in
+                Button {
+                    selectedTournamentId = t.id
+                } label: {
+                    HStack {
+                        Text(t.name)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundColor(PitchXTheme.textPrimary)
+                        Spacer()
+                        Text("\(t.teams.count) teams →")
+                            .font(.caption.bold())
+                            .foregroundColor(PitchXTheme.neonGreen)
+                    }
+                    .padding()
+                    .background(PitchXTheme.cardBg)
+                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color(hex: 0x262B33), lineWidth: 1))
+                    .cornerRadius(16)
+                }
+            }
         }
     }
 

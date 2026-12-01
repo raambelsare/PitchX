@@ -15,6 +15,9 @@
 		100000060000000000000001 /* ScorecardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000060000000000000001 /* ScorecardView.swift */; };
 		100000070000000000000001 /* AuthView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000070000000000000001 /* AuthView.swift */; };
 		100000080000000000000001 /* HomeDashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000080000000000000001 /* HomeDashboardView.swift */; };
+		100000090000000000000001 /* TournamentListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000090000000000000001 /* TournamentListView.swift */; };
+		1000000A0000000000000001 /* CreateTournamentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2000000A0000000000000001 /* CreateTournamentView.swift */; };
+		1000000B0000000000000001 /* TournamentDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2000000B0000000000000001 /* TournamentDetailView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -27,6 +30,9 @@
 		200000060000000000000001 /* ScorecardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScorecardView.swift; sourceTree = "<group>"; };
 		200000070000000000000001 /* AuthView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthView.swift; sourceTree = "<group>"; };
 		200000080000000000000001 /* HomeDashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeDashboardView.swift; sourceTree = "<group>"; };
+		200000090000000000000001 /* TournamentListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TournamentListView.swift; sourceTree = "<group>"; };
+		2000000A0000000000000001 /* CreateTournamentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreateTournamentView.swift; sourceTree = "<group>"; };
+		2000000B0000000000000001 /* TournamentDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TournamentDetailView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -59,6 +65,9 @@
 				200000060000000000000001 /* ScorecardView.swift */,
 				200000070000000000000001 /* AuthView.swift */,
 				200000080000000000000001 /* HomeDashboardView.swift */,
+				200000090000000000000001 /* TournamentListView.swift */,
+				2000000A0000000000000001 /* CreateTournamentView.swift */,
+				2000000B0000000000000001 /* TournamentDetailView.swift */,
 			);
 			path = iosApp;
 			sourceTree = "<group>";
@@ -131,6 +140,9 @@
 				100000060000000000000001 /* ScorecardView.swift in Sources */,
 				100000070000000000000001 /* AuthView.swift in Sources */,
 				100000080000000000000001 /* HomeDashboardView.swift in Sources */,
+				100000090000000000000001 /* TournamentListView.swift in Sources */,
+				1000000A0000000000000001 /* CreateTournamentView.swift in Sources */,
+				1000000B0000000000000001 /* TournamentDetailView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
