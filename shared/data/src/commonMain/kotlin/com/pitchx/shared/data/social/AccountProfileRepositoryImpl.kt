@@ -179,7 +179,8 @@ class AccountProfileRepositoryImpl(
                     header("Authorization", "Bearer ${session.accessToken}")
                     header("Prefer", "resolution=merge-duplicates,return=minimal")
                     contentType(ContentType.Application.Json)
-                    setBody(RemoteCertificateDto(cert.id, session.userId, cert.title, cert.category.name, cert.matchId))
+                    val remoteCertId = if (cert.id.startsWith(session.userId)) cert.id else "${session.userId}_${cert.id}"
+                    setBody(RemoteCertificateDto(remoteCertId, session.userId, cert.title, cert.category.name, cert.matchId))
                 }
             }
         }

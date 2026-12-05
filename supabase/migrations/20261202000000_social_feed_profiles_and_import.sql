@@ -1,6 +1,7 @@
 -- Migration: 20261202000000_social_feed_profiles_and_import.sql
 -- Adds user profiles, social following graph, linked match participants,
 -- self-reported/CricHeroes imported career stats, certificates, and user settings.
+BEGIN;
 
 CREATE TABLE IF NOT EXISTS public.user_profiles (
     user_id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
@@ -13,9 +14,13 @@ CREATE TABLE IF NOT EXISTS public.user_profiles (
     avatar_url TEXT,
     is_profile_public BOOLEAN NOT NULL DEFAULT TRUE,
     show_imported_stats BOOLEAN NOT NULL DEFAULT TRUE,
+    allow_followers BOOLEAN NOT NULL DEFAULT TRUE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE public.user_profiles
+    ADD COLUMN IF NOT EXISTS allow_followers BOOLEAN NOT NULL DEFAULT TRUE;
 
 CREATE TABLE IF NOT EXISTS public.user_follows (
     follower_id UUID NOT NULL REFERENCES public.user_profiles(user_id) ON DELETE CASCADE,
@@ -29,7 +34,7 @@ ALTER TABLE public.players
     ADD COLUMN IF NOT EXISTS linked_user_id UUID REFERENCES public.user_profiles(user_id) ON DELETE SET NULL;
 
 CREATE TABLE IF NOT EXISTS public.match_participants (
-    match_id TEXT NOT NULL REFERENCES public.matches(id) ON DELETE CASCADE,
+    match_id UUID NOT NULL REFERENCES public.matches(id) ON DELETE CASCADE,
     user_id UUID NOT NULL REFERENCES public.user_profiles(user_id) ON DELETE CASCADE,
     player_id TEXT NOT NULL,
     team_name TEXT NOT NULL,
@@ -43,10 +48,10 @@ CREATE TABLE IF NOT EXISTS public.match_participants (
 );
 
 CREATE TABLE IF NOT EXISTS public.career_stat_records (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    id TEXT NOT NULL DEFAULT gen_random_uuid()::text,
     user_id UUID NOT NULL REFERENCES public.user_profiles(user_id) ON DELETE CASCADE,
     source TEXT NOT NULL CHECK (source IN ('MANUAL', 'CRICHEROES_IMPORT')),
-    format TEXT NOT NULL CHECK (format IN ('LEATHER', 'TENNIS', 'BOX', 'ALL')),
+    format TEXT NOT NULL CHECK (format IN ('LEATHER', 'TENNIS', 'BOX', 'CUSTOM', 'ALL')),
     matches INT NOT NULL DEFAULT 0,
     innings INT NOT NULL DEFAULT 0,
     runs_scored INT NOT NULL DEFAULT 0,
@@ -61,15 +66,16 @@ CREATE TABLE IF NOT EXISTS public.career_stat_records (
     catches INT NOT NULL DEFAULT 0,
     imported_payload_json JSONB,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (user_id, id),
     UNIQUE (user_id, source, format)
 );
 
 CREATE TABLE IF NOT EXISTS public.player_certificates (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
     user_id UUID NOT NULL REFERENCES public.user_profiles(user_id) ON DELETE CASCADE,
     title TEXT NOT NULL,
     category TEXT NOT NULL CHECK (category IN ('BATTING', 'BOWLING', 'TOURNAMENT', 'MILESTONE', 'CRICHEROES')),
-    match_id TEXT REFERENCES public.matches(id) ON DELETE SET NULL,
+    match_id UUID REFERENCES public.matches(id) ON DELETE SET NULL,
     awarded_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     metadata_json JSONB DEFAULT '{}'::jsonb
 );
@@ -94,49 +100,62 @@ ALTER TABLE public.career_stat_records ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.player_certificates ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.user_settings ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Public profiles viewable by everyone" ON public.user_profiles;
 CREATE POLICY "Public profiles viewable by everyone"
     ON public.user_profiles FOR SELECT
-    USING (is_profile_public = TRUE OR auth.uid() = user_id);
+    USING (is_profile_public = TRUE OR (SELECT auth.uid()) = user_id);
 
+DROP POLICY IF EXISTS "Users manage own profile" ON public.user_profiles;
 CREATE POLICY "Users manage own profile"
     ON public.user_profiles FOR ALL
-    USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+    USING ((SELECT auth.uid()) = user_id) WITH CHECK ((SELECT auth.uid()) = user_id);
 
+DROP POLICY IF EXISTS "Anyone can read follow graph" ON public.user_follows;
 CREATE POLICY "Anyone can read follow graph"
     ON public.user_follows FOR SELECT USING (TRUE);
 
+DROP POLICY IF EXISTS "Users manage own follows" ON public.user_follows;
 CREATE POLICY "Users manage own follows"
     ON public.user_follows FOR ALL
-    USING (auth.uid() = follower_id) WITH CHECK (auth.uid() = follower_id);
+    USING ((SELECT auth.uid()) = follower_id) WITH CHECK ((SELECT auth.uid()) = follower_id);
 
+DROP POLICY IF EXISTS "Participants viewable for public matches or followers" ON public.match_participants;
 CREATE POLICY "Participants viewable for public matches or followers"
     ON public.match_participants FOR SELECT USING (TRUE);
 
+DROP POLICY IF EXISTS "Match owners insert participants" ON public.match_participants;
 CREATE POLICY "Match owners insert participants"
     ON public.match_participants FOR INSERT
     WITH CHECK (EXISTS (
-        SELECT 1 FROM public.matches m WHERE m.id = match_id AND m.owner_id = auth.uid()
+        SELECT 1 FROM public.matches m WHERE m.id = match_participants.match_id AND m.owner_id = (SELECT auth.uid())
     ));
 
+DROP POLICY IF EXISTS "Public career stats viewable" ON public.career_stat_records;
 CREATE POLICY "Public career stats viewable"
     ON public.career_stat_records FOR SELECT
     USING (EXISTS (
         SELECT 1 FROM public.user_profiles p
         WHERE p.user_id = career_stat_records.user_id
-          AND (p.is_profile_public = TRUE OR p.user_id = auth.uid())
+          AND (p.is_profile_public = TRUE OR p.user_id = (SELECT auth.uid()))
     ));
 
+DROP POLICY IF EXISTS "Users manage own career stats" ON public.career_stat_records;
 CREATE POLICY "Users manage own career stats"
     ON public.career_stat_records FOR ALL
-    USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+    USING ((SELECT auth.uid()) = user_id) WITH CHECK ((SELECT auth.uid()) = user_id);
 
+DROP POLICY IF EXISTS "Public certificates viewable" ON public.player_certificates;
 CREATE POLICY "Public certificates viewable"
     ON public.player_certificates FOR SELECT USING (TRUE);
 
+DROP POLICY IF EXISTS "Users manage own certificates" ON public.player_certificates;
 CREATE POLICY "Users manage own certificates"
     ON public.player_certificates FOR ALL
-    USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+    USING ((SELECT auth.uid()) = user_id) WITH CHECK ((SELECT auth.uid()) = user_id);
 
+DROP POLICY IF EXISTS "Users manage own settings" ON public.user_settings;
 CREATE POLICY "Users manage own settings"
     ON public.user_settings FOR ALL
-    USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+    USING ((SELECT auth.uid()) = user_id) WITH CHECK ((SELECT auth.uid()) = user_id);
+
+COMMIT;
