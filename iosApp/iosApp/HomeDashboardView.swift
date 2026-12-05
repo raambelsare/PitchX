@@ -121,9 +121,17 @@ struct HomeDashboardView: View {
                 }
             }
 
-            Text("PitchX")
-                .font(.system(size: 22, weight: .heavy))
-                .foregroundColor(PitchXTheme.textPrimary)
+            HStack(spacing: 8) {
+                Image("PitchXLogo")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 28, height: 28)
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(PitchXTheme.hairlineBorder, lineWidth: 1))
+                Text("PitchX")
+                    .font(.system(size: 22, weight: .heavy))
+                    .foregroundColor(PitchXTheme.textPrimary)
+            }
         }
         .frame(maxWidth: .infinity, minHeight: 44)
     }

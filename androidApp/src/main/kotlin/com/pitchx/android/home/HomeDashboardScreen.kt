@@ -1,6 +1,8 @@
 package com.pitchx.android.home
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -12,9 +14,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pitchx.android.R
 import com.pitchx.android.ui.components.BentoHeroCard
 import com.pitchx.android.ui.components.BentoSparklineStyle
 import com.pitchx.android.ui.components.BentoStatTile
@@ -108,13 +112,21 @@ private fun HomeSingleRowHeader(syncStatus: SyncStatus, authState: AuthState, on
             .heightIn(min = 44.dp)
     ) {
         HeaderSyncBadge(syncText, onSyncNow, Modifier.align(Alignment.CenterStart))
-        Text(
-            text = "PitchX",
-            color = PitchXColors.PitchXTextPrimary,
-            fontWeight = FontWeight.ExtraBold,
-            fontSize = 22.sp,
-            modifier = Modifier.align(Alignment.Center)
-        )
+        Row(
+            modifier = Modifier.align(Alignment.Center),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Image(
+                painter = painterResource(R.drawable.pitchx_logo),
+                contentDescription = "PitchX Logo",
+                modifier = Modifier
+                    .size(28.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .border(1.dp, PitchXColors.PitchXHairlineBorder, RoundedCornerShape(8.dp))
+            )
+            Text("PitchX", color = PitchXColors.PitchXTextPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 22.sp)
+        }
         Box(
             modifier = Modifier
                 .align(Alignment.CenterEnd)

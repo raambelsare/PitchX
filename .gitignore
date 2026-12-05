@@ -40,6 +40,8 @@ iosApp/Config.xcconfig
 
 # Screenshots & Test Artifacts
 *.png
+!androidApp/src/main/res/**/*.png
+!iosApp/iosApp/Assets.xcassets/**/*.png
 docs/screenshots/
 build/test-artifacts/
 

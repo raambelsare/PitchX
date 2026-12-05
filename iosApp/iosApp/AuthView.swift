@@ -21,6 +21,13 @@ struct AuthView: View {
                 PitchXTheme.oledBlack.ignoresSafeArea()
                 ScrollView {
                     VStack(spacing: 16) {
+                        Image("PitchXLogo")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 72, height: 72)
+                            .clipShape(RoundedRectangle(cornerRadius: 18))
+                            .overlay(RoundedRectangle(cornerRadius: 18).stroke(PitchXTheme.hairlineBorder, lineWidth: 1))
+
                         if let status, !status.isConfigured {
                             Text("Cloud sync is not configured in this build. PitchX works 100% offline.")
                                 .font(.footnote)

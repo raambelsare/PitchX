@@ -1,17 +1,22 @@
 package com.pitchx.android.auth
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pitchx.android.R
 import com.pitchx.android.ui.theme.PitchXColors
 import com.pitchx.shared.domain.repository.AuthState
 
@@ -71,6 +76,7 @@ private fun AuthBody(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            AuthLogoBadge()
             if (!uiState.isConfigured) OfflineConfigBanner()
             when (val auth = uiState.authState) {
                 is AuthState.SignedIn -> SignedInCard(auth.user.email ?: auth.user.id, onSignOut)
@@ -86,6 +92,18 @@ private fun AuthBody(
             ) { Text("Continue Offline", color = PitchXColors.PitchXTextPrimary) }
         }
     }
+}
+
+@Composable
+private fun AuthLogoBadge() {
+    Image(
+        painter = painterResource(R.drawable.pitchx_logo),
+        contentDescription = "PitchX",
+        modifier = Modifier
+            .size(72.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .border(1.dp, PitchXColors.PitchXHairlineBorder, RoundedCornerShape(18.dp))
+    )
 }
 
 @Composable
